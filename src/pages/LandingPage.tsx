@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/auth-context'
 import { Brand } from '../components/AppShell'
 import dramaIcon from '../assets/dramaIcon.png'
+
+const CinematicIntro = lazy(() => import('../components/CinematicIntro'))
 import {
   BookmarkIcon, CheckIcon, CommentIcon, HeartIcon, PlayIcon,
   ReelsIcon, SearchIcon, ShareIcon, UserIcon, WalletIcon,
@@ -17,7 +20,6 @@ import {
 type SvgProps = { className?: string }
 const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
 const ArrowRight = ({ className = 'size-4' }: SvgProps) => <svg className={className} {...svg}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-const ArrowLeftIcon = ({ className = 'size-4' }: SvgProps) => <svg className={className} {...svg}><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
 const MenuIcon = ({ className = 'size-5' }: SvgProps) => <svg className={className} {...svg}><path d="M4 7h16M4 12h16M4 17h16" /></svg>
 const CloseIcon = ({ className = 'size-5' }: SvgProps) => <svg className={className} {...svg}><path d="M6 6l12 12M18 6 6 18" /></svg>
 const ChevronUp = ({ className = 'size-5' }: SvgProps) => <svg className={className} {...svg}><path d="m6 15 6-6 6 6" /></svg>
@@ -34,17 +36,17 @@ const toneBg: Record<Tone, string> = {
   moss: 'bg-[linear-gradient(160deg,#6F8A76_0%,#24372C_100%)]',
 }
 
-type Video = { category: string; title: string; board: string; creator: string; initials: string; town: string; views: string; likes: number; comments: number; time: string; tone: Tone }
+type Video = { category: string; title: string; board: string; creator: string; initials: string; town: string; views: string; likes: number; comments: number; time: string; tone: Tone; videoUrl: string; posterUrl: string }
 
 const videos: Video[] = [
-  { category: 'Interview', title: 'HR రౌండ్‌లో మొదటి ప్రశ్నకు జవాబు', board: 'Tell me about yourself', creator: 'srikanth.hr', initials: 'SK', town: 'Warangal', views: '18K', likes: 2480, comments: 186, time: '0:58', tone: 'forest' },
-  { category: 'Govt exams', title: 'గ్రూప్ 2 పాలిటీ — 60 సెకన్లలో', board: 'Article 21 → Right to Life', creator: 'lavanya.prep', initials: 'LV', town: 'Guntur', views: '12K', likes: 1912, comments: 240, time: '1:00', tone: 'sage' },
-  { category: 'Skills', title: 'Excel VLOOKUP — తెలుగులో సింపుల్‌గా', board: '=VLOOKUP(A2, B:C, 2, 0)', creator: 'ravi.skills', initials: 'RV', town: 'Karimnagar', views: '22K', likes: 3105, comments: 129, time: '2:10', tone: 'moss' },
-  { category: 'Resume', title: 'ఫ్రెషర్ రెజ్యూమ్ ఫార్మాట్', board: '1 page · 3 projects · 0 typos', creator: 'divya.career', initials: 'DV', town: 'Vijayawada', views: '9K', likes: 1240, comments: 98, time: '1:20', tone: 'stone' },
-  { category: 'Private jobs', title: 'ఈ వారం వాక్-ఇన్ డ్రైవ్స్', board: 'Walk-in · Hyderabad · Freshers', creator: 'jobs.naveen', initials: 'NV', town: 'Hyderabad', views: '15K', likes: 2010, comments: 310, time: '0:45', tone: 'forest' },
-  { category: 'Freshers', title: 'క్యాంపస్ డ్రైవ్‌కి ముందు చెక్‌లిస్ట్', board: 'Campus drive checklist', creator: 'anu.campus', initials: 'AN', town: 'Tirupati', views: '8K', likes: 980, comments: 76, time: '0:38', tone: 'sage' },
-  { category: 'Skills', title: 'SQL బేసిక్స్ 2 నిమిషాల్లో', board: 'SELECT * FROM jobs;', creator: 'ravi.skills', initials: 'RV', town: 'Karimnagar', views: '11K', likes: 1530, comments: 112, time: '2:00', tone: 'stone' },
-  { category: 'Interview', title: 'Why should we hire you? — బెస్ట్ జవాబు', board: 'Why should we hire you?', creator: 'srikanth.hr', initials: 'SK', town: 'Warangal', views: '21K', likes: 2890, comments: 204, time: '0:52', tone: 'moss' },
+  { category: 'Interview', title: 'HR రౌండ్‌లో మొదటి ప్రశ్నకు జవాబు', board: 'Tell me about yourself', creator: 'srikanth.hr', initials: 'SK', town: 'Warangal', views: '18K', likes: 2480, comments: 186, time: '0:58', tone: 'forest', videoUrl: '/videos/reel-interview.mp4', posterUrl: '/videos/reel-interview.webp' },
+  { category: 'Govt exams', title: 'గ్రూప్ 2 పాలిటీ — 60 సెకన్లలో', board: 'Article 21 → Right to Life', creator: 'lavanya.prep', initials: 'LV', town: 'Guntur', views: '12K', likes: 1912, comments: 240, time: '1:00', tone: 'sage', videoUrl: '/videos/reel-exams.mp4', posterUrl: '/videos/reel-exams.webp' },
+  { category: 'Skills', title: 'Excel VLOOKUP — తెలుగులో సింపుల్‌గా', board: '=VLOOKUP(A2, B:C, 2, 0)', creator: 'ravi.skills', initials: 'RV', town: 'Karimnagar', views: '22K', likes: 3105, comments: 129, time: '2:10', tone: 'moss', videoUrl: '/videos/reel-skills.mp4', posterUrl: '/videos/reel-skills.webp' },
+  { category: 'Resume', title: 'ఫ్రెషర్ రెజ్యూమ్ ఫార్మాట్', board: '1 page · 3 projects · 0 typos', creator: 'divya.career', initials: 'DV', town: 'Vijayawada', views: '9K', likes: 1240, comments: 98, time: '1:20', tone: 'stone', videoUrl: '/videos/reel-resume.mp4', posterUrl: '/videos/reel-resume.webp' },
+  { category: 'Private jobs', title: 'ఈ వారం వాక్-ఇన్ డ్రైవ్స్', board: 'Walk-in · Hyderabad · Freshers', creator: 'jobs.naveen', initials: 'NV', town: 'Hyderabad', views: '15K', likes: 2010, comments: 310, time: '0:45', tone: 'forest', videoUrl: '/videos/reel-jobs.mp4', posterUrl: '/videos/reel-jobs.webp' },
+  { category: 'Freshers', title: 'క్యాంపస్ డ్రైవ్‌కి ముందు చెక్‌లిస్ట్', board: 'Campus drive checklist', creator: 'anu.campus', initials: 'AN', town: 'Tirupati', views: '8K', likes: 980, comments: 76, time: '0:38', tone: 'sage', videoUrl: '/videos/reel-freshers.mp4', posterUrl: '/videos/reel-freshers.webp' },
+  { category: 'Skills', title: 'SQL బేసిక్స్ 2 నిమిషాల్లో', board: 'SELECT * FROM jobs;', creator: 'ravi.skills', initials: 'RV', town: 'Karimnagar', views: '11K', likes: 1530, comments: 112, time: '2:00', tone: 'stone', videoUrl: '/videos/reel-skills.mp4', posterUrl: '/videos/reel-skills.webp' },
+  { category: 'Interview', title: 'Why should we hire you? — బెస్ట్ జవాబు', board: 'Why should we hire you?', creator: 'srikanth.hr', initials: 'SK', town: 'Warangal', views: '21K', likes: 2890, comments: 204, time: '0:52', tone: 'moss', videoUrl: '/videos/reel-interview.mp4', posterUrl: '/videos/reel-interview.webp' },
 ]
 
 const categories = [
@@ -179,19 +181,19 @@ function ArrowButton({ to, children, light = false }: { to: string; children: Re
   )
 }
 
-/* Video thumbnail art (no photos needed) */
+/* Fallback art when poster/video is unavailable or used in compact UI demos */
 function VideoArt({ video, big = false }: { video: Video; big?: boolean }) {
   return (
     <>
-      <span aria-hidden="true" className="absolute -right-10 -top-10 size-40 rounded-full bg-[#E6E0D5]/20 blur-2xl" />
-      <span aria-hidden="true" className="absolute -bottom-12 -left-10 size-44 rounded-full bg-[#24372C]/40 blur-2xl" />
+      <span aria-hidden="true" className="absolute -right-10 -top-10 size-40 rounded-full bg-[radial-gradient(circle,rgba(230,224,213,0.22)_0%,transparent_70%)]" />
+      <span aria-hidden="true" className="absolute -bottom-12 -left-10 size-44 rounded-full bg-[radial-gradient(circle,rgba(36,55,44,0.45)_0%,transparent_70%)]" />
       <div className={'absolute top-[24%] rounded-2xl bg-[#F4F1EA]/95 text-[#24372C] shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] ' + (big ? 'left-[8%] right-[22%] p-4' : 'inset-x-[9%] p-2.5')}>
         <small className={'block font-bold uppercase tracking-[0.16em] opacity-55 ' + (big ? 'text-[9px]' : 'text-[7px]')}>{video.category}</small>
         <strong className={'mt-1 block font-bold leading-tight ' + (big ? 'text-[15px]' : 'text-[11px]')}>{video.board}</strong>
         {big && <span className="mt-3 flex flex-col gap-1.5"><i className="h-1.5 w-full rounded-full bg-[#24372C]/12" /><i className="h-1.5 w-3/4 rounded-full bg-[#24372C]/12" /></span>}
       </div>
       {big && (
-        <div className="absolute left-[9%] top-[56%] flex items-center gap-2 rounded-full bg-black/25 py-1.5 pl-1.5 pr-3 backdrop-blur">
+        <div className="absolute left-[9%] top-[56%] flex items-center gap-2 rounded-full bg-black/40 py-1.5 pl-1.5 pr-3">
           <span className="grid size-7 place-items-center rounded-full bg-[#E6E0D5] text-[10px] font-bold text-[#24372C]">{video.initials}</span>
           <span aria-hidden="true" className="flex h-4 items-end gap-[3px]">
             {[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ animationDelay: i * 150 + 'ms', height: [40, 90, 60, 100, 50][i] + '%' }} className="w-[3px] animate-pulse rounded-full bg-[#E6E0D5]" />)}
@@ -202,14 +204,115 @@ function VideoArt({ video, big = false }: { video: Video; big?: boolean }) {
   )
 }
 
-/* ---------- Hero: Moj / ShareChat style reel feed ---------- */
-const heroReels = [videos[0], videos[1], videos[2], videos[4]]
-const REEL_MS = 4200
+/* Lazy, viewport-aware muted looping portrait video with instant poster fallback */
+function ReelVideoPlayer({
+  video,
+  active = true,
+  eager = false,
+  className = '',
+  onPlaybackChange,
+}: {
+  video: Video
+  active?: boolean
+  eager?: boolean
+  className?: string
+  onPlaybackChange?: (playing: boolean) => void
+}) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [inView, setInView] = useState(eager)
+  const [failed, setFailed] = useState(false)
+  const [playing, setPlaying] = useState(false)
 
-function HeroReels() {
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el || eager) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.25, rootMargin: '80px 0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [eager])
+
+  useEffect(() => {
+    const el = videoRef.current
+    if (!el || failed) return
+
+    const syncPlayback = () => {
+      const shouldPlay = active && inView && !document.hidden && !reduceMotion()
+      if (shouldPlay) {
+        el.muted = true
+        void el.play().catch(() => {
+          setPlaying(false)
+          onPlaybackChange?.(false)
+        })
+      } else {
+        el.pause()
+      }
+    }
+
+    syncPlayback()
+    document.addEventListener('visibilitychange', syncPlayback)
+    return () => document.removeEventListener('visibilitychange', syncPlayback)
+  }, [active, inView, failed, onPlaybackChange])
+
+  const showPosterOnly = failed || reduceMotion()
+
+  return (
+    <div ref={containerRef} className={'relative size-full overflow-hidden bg-[#17241D] ' + className}>
+      {!showPosterOnly ? (
+        <video
+          ref={videoRef}
+          src={video.videoUrl}
+          poster={video.posterUrl}
+          muted
+          loop
+          playsInline
+          preload={eager ? 'auto' : inView ? 'metadata' : 'none'}
+          onPlaying={() => {
+            setPlaying(true)
+            onPlaybackChange?.(true)
+          }}
+          onPause={() => {
+            setPlaying(false)
+            onPlaybackChange?.(false)
+          }}
+          onError={() => setFailed(true)}
+          className="size-full object-cover"
+          aria-label={video.title}
+        />
+      ) : (
+        <img
+          src={video.posterUrl}
+          alt={video.title}
+          loading={eager ? 'eager' : 'lazy'}
+          className="size-full object-cover"
+          onError={(event) => { event.currentTarget.style.display = 'none' }}
+        />
+      )}
+      {!playing && !showPosterOnly && (
+        <img
+          src={video.posterUrl}
+          alt=""
+          aria-hidden="true"
+          loading={eager ? 'eager' : 'lazy'}
+          className="pointer-events-none absolute inset-0 size-full object-cover"
+        />
+      )}
+    </div>
+  )
+}
+
+/* ---------- Hero: 3D Smartphone with live looping Reels ---------- */
+const heroReels = [videos[0], videos[1], videos[2], videos[4]]
+const REEL_MS = 5600
+
+function HeroReels({ onOpenReel }: { onOpenReel: (video: Video) => void }) {
   const [active, setActive] = useState(0)
   const [filling, setFilling] = useState(false)
   const [liked, setLiked] = useState(false)
+  const [following, setFollowing] = useState<Record<string, boolean>>({})
   const [likes, setLikes] = useState(heroReels[0].likes)
   const stageRef = useRef<HTMLDivElement>(null)
 
@@ -234,9 +337,9 @@ function HeroReels() {
     return () => window.clearTimeout(id)
   }, [active, goTo])
 
-  // Live likes
+  // Live likes pulse
   useEffect(() => {
-    const id = window.setInterval(() => setLikes((n) => n + Math.floor(Math.random() * 3)), 1500)
+    const id = window.setInterval(() => setLikes((n) => n + Math.floor(Math.random() * 3)), 1800)
     return () => window.clearInterval(id)
   }, [])
 
@@ -253,27 +356,31 @@ function HeroReels() {
   const reel = heroReels[active]
   const prev = heroReels[(active + heroReels.length - 1) % heroReels.length]
   const next = heroReels[(active + 1) % heroReels.length]
+  const isFollowed = Boolean(following[reel.creator])
 
   return (
-    <div className="relative mx-auto h-[450px] w-full max-w-[420px] [perspective:1400px] lg:h-[460px]" onMouseMove={tilt} onMouseLeave={untilt}>
+    <div className="relative mx-auto h-[450px] w-full max-w-[420px] [perspective:1400px] lg:h-[470px]" onMouseMove={tilt} onMouseLeave={untilt}>
       <div ref={stageRef} className="relative h-full w-full transition-transform duration-300 ease-out transform-3d">
-        {/* side reels */}
+        {/* side 3D reels displaying crisp creator thumbnails */}
         {[prev, next].map((side, i) => (
-          <div key={side.title + i} aria-hidden="true" className={'absolute top-1/2 hidden aspect-[9/16] w-[42%] -translate-y-1/2 overflow-hidden rounded-[1.6rem] opacity-70 shadow-[0_30px_60px_-30px_rgba(36,55,44,0.6)] transition-all duration-700 sm:block ' + toneBg[side.tone] + (i === 0 ? ' left-0 [transform:translateZ(-120px)_rotateY(18deg)]' : ' right-0 [transform:translateZ(-120px)_rotateY(-18deg)]')}>
-            <VideoArt video={side} />
+          <div key={side.title + i} aria-hidden="true" className={'absolute top-1/2 hidden aspect-[9/16] w-[42%] -translate-y-1/2 overflow-hidden rounded-[1.6rem] bg-[#17241D] opacity-80 shadow-[0_30px_60px_-30px_rgba(36,55,44,0.6)] transition-all duration-700 sm:block ' + (i === 0 ? ' left-0 [transform:translateZ(-120px)_rotateY(18deg)]' : ' right-0 [transform:translateZ(-120px)_rotateY(-18deg)]')}>
+            <img src={side.posterUrl} alt="" className="size-full object-cover" />
+            <span className="absolute inset-0 bg-linear-to-t from-black/75 via-transparent to-black/15" />
+            <span className="absolute bottom-3 left-2.5 right-2.5 truncate text-[10px] font-semibold text-[#F4F1EA]">@{side.creator}</span>
           </div>
         ))}
 
-        {/* main reel */}
+        {/* main 3D smartphone playing live looping reel video */}
         <div className="absolute left-1/2 top-1/2 aspect-[9/16] w-[64%] -translate-x-1/2 -translate-y-1/2 sm:w-[54%] [transform:translateZ(40px)]">
           <div className="relative h-full w-full overflow-hidden rounded-[2rem] bg-[#17241D] shadow-[0_50px_90px_-30px_rgba(23,36,29,0.75),0_0_0_6px_#17241D]">
             {heroReels.map((item, i) => (
-              <div key={item.title} aria-hidden={i !== active} className={'absolute inset-0 transition-all duration-700 ease-out ' + toneBg[item.tone] + (i === active ? ' scale-100 opacity-100' : ' scale-105 opacity-0')}>
-                <VideoArt video={item} big />
+              <div key={item.title} aria-hidden={i !== active} className={'absolute inset-0 overflow-hidden rounded-[2rem] transition-opacity duration-500 ease-out ' + (i === active ? 'opacity-100' : 'pointer-events-none opacity-0')}>
+                <ReelVideoPlayer video={item} active={i === active} eager={i === 0} />
               </div>
             ))}
 
-            {/* stories progress */}
+            {/* top vignette + story progress */}
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-20 bg-linear-to-b from-black/55 to-transparent" />
             <div className="absolute inset-x-3 top-3 z-20 flex gap-1">
               {heroReels.map((item, i) => (
                 <span key={item.title} className="h-[3px] flex-1 overflow-hidden rounded-full bg-[#F4F1EA]/30">
@@ -283,51 +390,127 @@ function HeroReels() {
             </div>
 
             {/* top tabs */}
-            <div className="absolute inset-x-0 top-7 z-20 flex items-center justify-center gap-4 text-[11px] font-semibold text-[#F4F1EA]">
-              <span className="opacity-60">Following</span>
+            <div className="absolute inset-x-0 top-6 z-20 flex items-center justify-center gap-4 text-[11px] font-semibold text-[#F4F1EA] drop-shadow">
+              <span className="opacity-70">Following</span>
               <span className="border-b-2 border-[#F4F1EA] pb-0.5">For you</span>
             </div>
 
-            <span className="absolute inset-x-0 bottom-0 z-10 h-1/2 bg-linear-to-t from-black/75 via-black/30 to-transparent" />
+            {/* bottom readability gradient */}
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[44%] bg-linear-to-t from-black/85 via-black/35 to-transparent" />
 
             {/* right rail */}
-            <div className="absolute bottom-24 right-2.5 z-20 flex flex-col items-center gap-3.5 text-[10px] font-semibold text-[#F4F1EA]">
-              <button type="button" aria-label="Like" aria-pressed={liked} onClick={() => setLiked((v) => !v)} className="flex flex-col items-center gap-1 text-[10px]! font-semibold! text-[#F4F1EA]! transition active:scale-90">
-                <HeartIcon className={'size-6 transition-transform duration-300 ' + (liked ? 'scale-125 fill-[#F4F1EA]' : '')} />{compact(likes + (liked ? 1 : 0))}
+            <div className="absolute bottom-20 right-2.5 z-20 flex flex-col items-center gap-3 text-[10px] font-semibold text-[#F4F1EA] drop-shadow">
+              <button type="button" aria-label="Like" aria-pressed={liked} onClick={() => setLiked((v) => !v)} className="flex cursor-pointer flex-col items-center gap-1 text-[10px]! font-semibold! text-[#F4F1EA]! transition active:scale-90">
+                <HeartIcon className={'size-6 transition-transform duration-300 ' + (liked ? 'scale-125 fill-[#FF5E7E] text-[#FF5E7E]' : '')} />{compact(likes + (liked ? 1 : 0))}
               </button>
-              <span className="flex flex-col items-center gap-1"><CommentIcon className="size-6" />{reel.comments}</span>
-              <span className="flex flex-col items-center gap-1"><ShareIcon className="size-6" />Share</span>
-              <span className="flex flex-col items-center gap-1"><BookmarkIcon className="size-6" />Save</span>
+              <button type="button" aria-label="Comments" onClick={() => onOpenReel(reel)} className="flex cursor-pointer flex-col items-center gap-1 text-[10px]! font-semibold! text-[#F4F1EA]!">
+                <CommentIcon className="size-6" />{reel.comments}
+              </button>
+              <button type="button" aria-label="Share" onClick={() => onOpenReel(reel)} className="flex cursor-pointer flex-col items-center gap-1 text-[10px]! font-semibold! text-[#F4F1EA]!">
+                <ShareIcon className="size-6" />Share
+              </button>
+              <button type="button" aria-label="Save" onClick={() => onOpenReel(reel)} className="flex cursor-pointer flex-col items-center gap-1 text-[10px]! font-semibold! text-[#F4F1EA]!">
+                <BookmarkIcon className="size-6" />Save
+              </button>
             </div>
 
-            {/* caption */}
-            <div className="absolute bottom-4 left-3.5 right-14 z-20 text-[#F4F1EA]">
-              <div className="flex items-center gap-2">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#E6E0D5] text-[10px] font-bold text-[#24372C] ring-2 ring-[#8FA894]">{reel.initials}</span>
-                <strong className="truncate text-xs">@{reel.creator}</strong>
-                <span className="shrink-0 rounded-md border border-[#F4F1EA]/70 px-1.5 py-0.5 text-[9px] font-bold">Follow</span>
+            {/* creator info & caption */}
+            <div className="absolute bottom-3.5 left-3.5 right-14 z-20 text-[#F4F1EA]">
+              <div className="flex items-center gap-1.5">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#E6E0D5] text-[10px] font-bold text-[#24372C] ring-2 ring-[#8FA894]">{reel.initials}</span>
+                <strong className="truncate text-[11px] drop-shadow">@{reel.creator}</strong>
+                <button
+                  type="button"
+                  onClick={() => setFollowing((prevMap) => ({ ...prevMap, [reel.creator]: !prevMap[reel.creator] }))}
+                  className={'ml-0.5 shrink-0 cursor-pointer rounded-md border px-1.5 py-0.5 text-[9px]! font-bold! transition ' + (isFollowed ? 'border-[#B9CDBE] bg-[#24372C]/90 text-[#B9CDBE]!' : 'border-[#F4F1EA]/75 bg-black/25 text-[#F4F1EA]! hover:bg-[#F4F1EA] hover:text-[#24372C]!')}
+                >
+                  {isFollowed ? 'Following' : 'Follow'}
+                </button>
               </div>
-              <p lang="te" className="mt-2 line-clamp-2 text-[13px] font-semibold leading-snug">{reel.title}</p>
-              <span className="mt-1.5 flex items-center gap-1 text-[10px] opacity-80"><MusicIcon /> Original audio · {reel.town}</span>
+              <p lang="te" className="mt-1.5 line-clamp-2 text-[12px] font-semibold leading-snug drop-shadow">{reel.title}</p>
+              <span className="mt-1 flex items-center gap-1 text-[10px] opacity-85"><MusicIcon /> Original audio · {reel.town}</span>
             </div>
 
-            {/* tap areas */}
-            <button type="button" aria-label="Previous video" onClick={() => goTo(active - 1)} className="absolute inset-y-16 left-0 z-10 w-1/4" />
-            <button type="button" aria-label="Next video" onClick={() => goTo(active + 1)} className="absolute inset-y-16 right-14 z-10 w-1/4" />
+            {/* tap areas for switching / opening */}
+            <button type="button" aria-label="Previous video" onClick={() => goTo(active - 1)} className="absolute inset-y-14 left-0 z-10 w-1/4 cursor-pointer" />
+            <button type="button" aria-label="Open video preview" onClick={() => onOpenReel(reel)} className="absolute inset-y-14 left-1/4 right-1/3 z-10 cursor-pointer" />
+            <button type="button" aria-label="Next video" onClick={() => goTo(active + 1)} className="absolute inset-y-14 right-14 z-10 w-1/5 cursor-pointer" />
           </div>
         </div>
 
         {/* floating chips */}
-        <div className="absolute -left-1 top-[12%] z-30 hidden sm:flex items-center gap-2.5 rounded-2xl border border-[#24372C]/10 bg-[#FBFAF6]/95 px-3 py-2.5 shadow-[0_20px_40px_-20px_rgba(36,55,44,0.5)] backdrop-blur [transform:translateZ(110px)] sm:-left-4">
+        <div className="absolute -left-1 top-[12%] z-30 hidden sm:flex items-center gap-2.5 rounded-2xl border border-[#24372C]/10 bg-[#FBFAF6]/95 px-3 py-2.5 shadow-[0_20px_40px_-20px_rgba(36,55,44,0.5)] [transform:translateZ(110px)] sm:-left-4">
           <span className="grid size-8 place-items-center rounded-xl bg-[#24372C] text-[#E6E0D5]"><CheckIcon className="size-4" /></span>
           <span className="text-[11px] leading-tight text-[#24372C]/65"><strong className="block text-xs text-[#24372C]">Approved</strong>by our team</span>
         </div>
-        <div className="absolute bottom-[12%] right-0 z-30 flex items-center gap-2.5 rounded-2xl border border-[#24372C]/10 bg-[#FBFAF6]/95 px-3 py-2.5 shadow-[0_20px_40px_-20px_rgba(36,55,44,0.5)] backdrop-blur [transform:translateZ(130px)] sm:-right-4">
+        <div className="absolute bottom-[12%] right-0 z-30 flex items-center gap-2.5 rounded-2xl border border-[#24372C]/10 bg-[#FBFAF6]/95 px-3 py-2.5 shadow-[0_20px_40px_-20px_rgba(36,55,44,0.5)] [transform:translateZ(130px)] sm:-right-4">
           <span className="grid size-8 place-items-center rounded-xl bg-[#24372C] text-[#E6E0D5]"><WalletIcon className="size-4" /></span>
           <span className="text-[11px] leading-tight text-[#24372C]/65"><strong className="block text-xs text-[#24372C]">+ ₹40 earned</strong>for this video</span>
         </div>
       </div>
     </div>
+  )
+}
+
+function TrendingVideoCard({
+  video,
+  responsiveClass,
+  onSelect,
+}: {
+  video: Video
+  responsiveClass: string
+  onSelect: (video: Video) => void
+}) {
+  const [isPlaying, setIsPlaying] = useState(false)
+
+  return (
+    <article className={'group min-w-0 ' + responsiveClass}>
+      <button
+        type="button"
+        onClick={() => onSelect(video)}
+        className={'relative block w-full cursor-pointer overflow-hidden rounded-[1.35rem] aspect-[9/16] text-left shadow-[0_20px_44px_-26px_rgba(36,55,44,0.65)] transition duration-500 group-hover:-translate-y-1.5 ' + toneBg[video.tone]}
+        aria-label={`Watch ${video.title} by @${video.creator}`}
+      >
+        <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.03]">
+          <ReelVideoPlayer video={video} onPlaybackChange={setIsPlaying} />
+        </div>
+
+        {/* top metadata pills: category + duration */}
+        <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-10 flex items-center justify-between gap-1.5">
+          <span className="truncate rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-semibold text-[#F4F1EA]">
+            {video.category}
+          </span>
+          <span className="shrink-0 rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] font-semibold text-[#F4F1EA]">
+            {video.time}
+          </span>
+        </div>
+
+        {/* subtle play indicator when paused or hovered */}
+        <span
+          className={
+            'pointer-events-none absolute left-1/2 top-1/2 z-10 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#F4F1EA]/90 text-[#24372C] shadow-lg transition duration-300 ' +
+            (isPlaying ? 'scale-75 opacity-0 group-hover:scale-100 group-hover:opacity-100' : 'scale-95 opacity-95 group-hover:scale-105')
+          }
+        >
+          <PlayIcon className="ml-0.5 size-4" />
+        </span>
+
+        {/* bottom readable gradient + title + engagement stats */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-linear-to-t from-black/85 via-black/35 to-transparent p-3 pt-12 text-[#F4F1EA]">
+          <p lang="te" className="line-clamp-2 text-xs font-semibold leading-snug drop-shadow-xs">{video.title}</p>
+          <span className="mt-1.5 flex items-center justify-between text-[10px] font-semibold opacity-90">
+            <span className="flex items-center gap-1"><PlayIcon className="size-3" />{video.views}</span>
+            <span className="flex items-center gap-1"><HeartIcon className="size-3" />{compact(video.likes)}</span>
+          </span>
+        </div>
+      </button>
+
+      {/* creator attribution row */}
+      <div className="mt-2.5 flex items-center gap-2 px-0.5">
+        <span className={'grid size-6 shrink-0 place-items-center rounded-full text-[8px] font-bold text-[#F4F1EA] ' + toneBg[video.tone]}>{video.initials}</span>
+        <span className="min-w-0 truncate text-xs font-semibold text-[#24372C]">@{video.creator}</span>
+      </div>
+    </article>
   )
 }
 
@@ -549,17 +732,50 @@ function Odometer({ value }: { value: string }) {
   )
 }
 
+let introPlayedThisLoad = false
+
+function shouldAutoPlayIntro() {
+  if (typeof window === 'undefined') return false
+  if (reduceMotion()) return false
+  if (window.location.hash && window.location.hash.length > 1) return false
+  if (new URLSearchParams(window.location.search).get('intro') === '1') return true
+  return !introPlayedThisLoad
+}
+
 /* ---------- Page ---------- */
 export default function LandingPage() {
+  const { isAuthenticated } = useAuth()
+  const navigate = useNavigate()
+  const [showIntro, setShowIntro] = useState(shouldAutoPlayIntro)
+  const [siteMounted, setSiteMounted] = useState(() => !shouldAutoPlayIntro())
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [activeSection, setActiveSection] = useState('')
   const [category, setCategory] = useState('All')
   const [openFaq, setOpenFaq] = useState(0)
-  const stripRef = useRef<HTMLDivElement>(null)
+  const [previewReel, setPreviewReel] = useState<Video | null>(null)
+
+  const handleRevealSite = useCallback(() => {
+    setSiteMounted(true)
+  }, [])
+
+  const handleIntroFinish = useCallback(() => {
+    introPlayedThisLoad = true
+    setSiteMounted(true)
+    setShowIntro(false)
+  }, [])
+
+  const openReel = useCallback((video: Video) => {
+    if (isAuthenticated) {
+      navigate('/app/reels')
+      return
+    }
+    setPreviewReel(video)
+  }, [isAuthenticated, navigate])
 
   // Header shadow + back-to-top ring
   useEffect(() => {
+    if (!siteMounted) return
     const onScroll = () => {
       const doc = document.documentElement
       setScrolled(doc.scrollTop > 8)
@@ -567,16 +783,28 @@ export default function LandingPage() {
     window.addEventListener('scroll', onScroll, { passive: true })
     const frame = requestAnimationFrame(onScroll)
     return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', onScroll) }
-  }, [])
+  }, [siteMounted])
 
   // Highlight the menu link of the section on screen
   useEffect(() => {
+    if (!siteMounted) return
     const observer = new IntersectionObserver((entries) => entries.forEach((entry) => { if (entry.isIntersecting) setActiveSection(entry.target.id) }), { rootMargin: '-45% 0px -50% 0px' })
     navLinks.forEach(([id]) => { const el = document.getElementById(id); if (el) observer.observe(el) })
     return () => observer.disconnect()
-  }, [])
+  }, [siteMounted])
+
+  // Close lightweight reel preview on Escape
+  useEffect(() => {
+    if (!previewReel) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreviewReel(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [previewReel])
 
   const shown = category === 'All' ? videos : [...videos.filter((v) => v.category === category), ...videos.filter((v) => v.category !== category)]
+  const visibleTrending = shown.slice(0, 5)
   // Smooth, animated move to a section (instead of a sudden jump)
   const goToSection = (event: ReactMouseEvent<HTMLAnchorElement>, id: string) => {
     const target = document.getElementById(id)
@@ -586,19 +814,31 @@ export default function LandingPage() {
     target.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })
     window.history.replaceState(null, '', '#' + id)
   }
-  const scrollStrip = (dir: number) => stripRef.current?.scrollBy({ left: dir * 320, behavior: 'smooth' })
 
   return (
-    <main className="relative isolate min-h-screen overflow-x-clip bg-[#FBFAF6] text-[#24372C] antialiased selection:bg-[#24372C] selection:text-[#E6E0D5]">
+    <>
+      {showIntro && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-[100] grid place-items-center bg-[#060D09]" aria-label="Loading 3D intro">
+              <img src={dramaIcon} alt="" className="h-16 w-auto motion-safe:animate-pulse" />
+            </div>
+          }
+        >
+          <CinematicIntro onRevealSite={handleRevealSite} onFinish={handleIntroFinish} />
+        </Suspense>
+      )}
+      {siteMounted ? (
+      <main aria-hidden={showIntro} className="relative isolate min-h-screen overflow-x-clip bg-[#FBFAF6] text-[#24372C] antialiased selection:bg-[#24372C] selection:text-[#E6E0D5]">
       {/* soft background glow behind header + hero */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[820px] overflow-hidden">
-        <div className="absolute -right-40 -top-40 size-[680px] rounded-full bg-[#E6E0D5] blur-3xl" />
-        <div className="absolute -left-40 top-[380px] size-[440px] rounded-full bg-[#DCE5DD] blur-3xl" />
+        <div className="absolute -right-40 -top-40 size-[680px] rounded-full bg-[radial-gradient(circle,#E6E0D5_0%,transparent_70%)]" />
+        <div className="absolute -left-40 top-[380px] size-[440px] rounded-full bg-[radial-gradient(circle,#DCE5DD_0%,transparent_70%)]" />
       </div>
 
       {/* ================= HEADER ================= */}
       <header className="sticky top-0 z-50 px-3 pt-3 sm:px-5">
-        <div className={'mx-auto max-w-6xl rounded-[1.75rem] border border-[#24372C]/10 bg-[#F4F1EA]/85 backdrop-blur-xl transition-shadow duration-300 ' + (scrolled ? 'shadow-[0_14px_40px_-18px_rgba(36,55,44,0.45)]' : '')}>
+        <div className={'mx-auto max-w-6xl rounded-[1.75rem] border border-[#24372C]/10 bg-[#F4F1EA]/95 transition-shadow duration-300 ' + (scrolled ? 'shadow-[0_14px_40px_-18px_rgba(36,55,44,0.45)]' : '')}>
           <div className="flex h-16 items-center justify-between gap-3 pl-4 pr-2 sm:pl-5">
             <Brand to="/" />
             <nav aria-label="Landing navigation" className="hidden items-center gap-1 lg:flex">
@@ -631,10 +871,20 @@ export default function LandingPage() {
         <div className={wrap + ' grid items-center gap-10 pb-12 pt-8 lg:grid-cols-[1fr_1fr] lg:gap-6 lg:pb-14 lg:pt-6'}>
           <div className="text-center lg:text-left">
             <Reveal>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#24372C]/12 bg-[#F4F1EA] px-3.5 py-1.5 text-xs font-semibold">
-                <span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-[#8FA894]" /><span className="relative size-2 rounded-full bg-[#3E5A49]" /></span>
-                Telugu short videos · Jobs &amp; skills
-              </span>
+              <div className="inline-flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#24372C]/12 bg-[#F4F1EA] px-3.5 py-1.5 text-xs font-semibold">
+                  <span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-[#8FA894]" /><span className="relative size-2 rounded-full bg-[#3E5A49]" /></span>
+                  Telugu short videos · Jobs &amp; skills
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowIntro(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#24372C]/15 bg-[#24372C] px-3 py-1.5 text-xs! font-semibold! text-[#E6E0D5]! transition hover:-translate-y-0.5 hover:bg-[#2F4739]"
+                >
+                  <SparkIcon className="size-3.5" />
+                  <span>Watch 3D intro</span>
+                </button>
+              </div>
             </Reveal>
             <SplitText as="h1" text="Watch, learn and earn with short Telugu videos" highlight={['earn']} className="mx-auto mt-5 max-w-xl text-[1.85rem] font-bold leading-[1.15] tracking-tight sm:text-[2.2rem] lg:mx-0 lg:text-[2.5rem]" />
             <Reveal delay={150}>
@@ -655,33 +905,35 @@ export default function LandingPage() {
               </div>
             </Reveal>
           </div>
-          <Reveal from="scale" delay={200}><HeroReels /></Reveal>
+          <Reveal from="scale" delay={200}><HeroReels onOpenReel={openReel} /></Reveal>
         </div>
       </section>
 
-      {/* ================= VIDEOS (stories + trending) ================= */}
+      {/* ================= VIDEOS (stories + trending responsive grid, no horizontal scroll) ================= */}
       <section id="videos" className="scroll-mt-24 border-y border-[#24372C]/8 bg-[#F4F1EA] py-14 sm:py-16">
         <div className={wrap}>
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
               <Eyebrow>Trending now</Eyebrow>
               <SplitText text="Short videos that help you get a job" highlight={['job']} className="mt-3 max-w-md text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-[2rem]" />
             </div>
-            <Reveal from="right" className="flex items-center gap-2">
-              <button type="button" aria-label="Scroll left" onClick={() => scrollStrip(-1)} className="grid size-11 place-items-center rounded-full border border-[#24372C]/25 transition hover:bg-[#24372C] hover:text-[#E6E0D5]!"><ArrowLeftIcon /></button>
-              <button type="button" aria-label="Scroll right" onClick={() => scrollStrip(1)} className="grid size-11 place-items-center rounded-full border border-[#24372C]/25 transition hover:bg-[#24372C] hover:text-[#E6E0D5]!"><ArrowRight /></button>
+            <Reveal from="right">
+              <Link to="/register" className="inline-flex items-center gap-2 rounded-full border border-[#24372C]/20 bg-[#FBFAF6] px-4 py-2 text-xs! font-semibold! text-[#24372C]! transition hover:bg-[#24372C] hover:text-[#E6E0D5]!">
+                <span>Explore all reels</span>
+                <ArrowRight className="size-3.5" />
+              </Link>
             </Reveal>
           </div>
 
           {/* story-style categories */}
           <Reveal delay={100}>
-            <div className="-mx-5 mt-8 flex gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+            <div className="mt-8 flex flex-wrap gap-3 sm:gap-4">
               {categories.map((c) => {
                 const active = category === c.short
                 return (
-                  <button key={c.short} type="button" onClick={() => setCategory(c.short)} className="group flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center">
-                    <span className={'grid size-[68px] place-items-center rounded-full p-[3px] transition duration-300 group-hover:-translate-y-1 ' + (active ? 'bg-[conic-gradient(#24372C,#8FA894,#24372C)]' : 'bg-[conic-gradient(#8FA894,#E6E0D5,#4E6E5A,#8FA894)]')}>
-                      <span className={'grid size-full place-items-center rounded-full border-[3px] border-[#F4F1EA] transition-colors ' + (active ? 'bg-[#24372C] text-[#E6E0D5]' : 'bg-[#FBFAF6]')}>{c.short === 'All' ? <SearchIcon className="size-6" /> : <ReelsIcon className="size-6" />}</span>
+                  <button key={c.short} type="button" onClick={() => setCategory(c.short)} className="group flex w-[72px] shrink-0 cursor-pointer flex-col items-center gap-1.5 text-center sm:w-[76px]">
+                    <span className={'grid size-[62px] place-items-center rounded-full p-[3px] transition duration-300 group-hover:-translate-y-1 sm:size-[68px] ' + (active ? 'bg-[conic-gradient(#24372C,#8FA894,#24372C)]' : 'bg-[conic-gradient(#8FA894,#E6E0D5,#4E6E5A,#8FA894)]')}>
+                      <span className={'grid size-full place-items-center rounded-full border-[3px] border-[#F4F1EA] transition-colors ' + (active ? 'bg-[#24372C] text-[#E6E0D5]' : 'bg-[#FBFAF6]')}>{c.short === 'All' ? <SearchIcon className="size-5 sm:size-6" /> : <ReelsIcon className="size-5 sm:size-6" />}</span>
                     </span>
                     <span className="text-[12px] font-semibold leading-tight">{c.short}</span>
                     <span lang="te" className="-mt-1 text-[10px] text-[#24372C]/55">{c.te}</span>
@@ -691,26 +943,21 @@ export default function LandingPage() {
             </div>
           </Reveal>
 
-          {/* trending strip */}
+          {/* responsive non-scrolling reel grid: 4 (2x2) mobile, 3 sm, 4 md, 5 lg in one row */}
           <Reveal delay={150}>
-            <div ref={stripRef} className="-mx-5 mt-6 flex snap-x gap-4 overflow-x-auto scroll-smooth px-5 pb-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-              {shown.map((video) => (
-                <article key={video.title} className="group w-[170px] shrink-0 snap-start sm:w-[200px]">
-                  <div className={'relative aspect-[9/16] overflow-hidden rounded-[1.4rem] shadow-[0_24px_50px_-28px_rgba(36,55,44,0.7)] transition duration-500 group-hover:-translate-y-1.5 ' + toneBg[video.tone]}>
-                    <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105"><VideoArt video={video} /></div>
-                    <span className="absolute right-2.5 top-2.5 rounded-md bg-black/35 px-1.5 py-0.5 text-[10px] font-semibold text-[#F4F1EA]">{video.time}</span>
-                    <span className="absolute left-1/2 top-[62%] grid size-11 -translate-x-1/2 -translate-y-1/2 scale-75 place-items-center rounded-full bg-[#F4F1EA]/90 text-[#24372C] opacity-0 transition duration-300 group-hover:scale-100 group-hover:opacity-100"><PlayIcon className="ml-0.5 size-4" /></span>
-                    <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent p-3 pt-10 text-[#F4F1EA]">
-                      <p lang="te" className="line-clamp-2 text-xs font-semibold leading-snug">{video.title}</p>
-                      <span className="mt-1.5 flex items-center justify-between text-[10px] opacity-85"><span className="flex items-center gap-1"><PlayIcon className="size-3" />{video.views}</span><span className="flex items-center gap-1"><HeartIcon className="size-3" />{compact(video.likes)}</span></span>
-                    </div>
-                  </div>
-                  <div className="mt-2.5 flex items-center gap-2 px-1">
-                    <span className={'grid size-6 shrink-0 place-items-center rounded-full text-[8px] font-bold text-[#F4F1EA] ' + toneBg[video.tone]}>{video.initials}</span>
-                    <span className="truncate text-xs font-semibold">@{video.creator}</span>
-                  </div>
-                </article>
-              ))}
+            <div className="mt-7 grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-4">
+              {visibleTrending.map((video, index) => {
+                const responsiveClass =
+                  index === 3 ? 'sm:hidden md:block' : index === 4 ? 'hidden lg:block' : ''
+                return (
+                  <TrendingVideoCard
+                    key={video.title}
+                    video={video}
+                    responsiveClass={responsiveClass}
+                    onSelect={openReel}
+                  />
+                )
+              })}
             </div>
           </Reveal>
         </div>
@@ -873,7 +1120,9 @@ export default function LandingPage() {
               <div className="relative mx-auto h-[380px] w-full max-w-sm">
                 {[videos[5], videos[3], videos[7]].map((v, i) => (
                   <div key={v.title} className={'absolute top-1/2 aspect-[9/16] w-[46%] -translate-y-1/2 overflow-hidden rounded-[1.5rem] shadow-[0_30px_60px_-30px_rgba(36,55,44,0.75)] transition-transform duration-700 hover:z-20 hover:scale-105 ' + toneBg[v.tone] + [' left-0 -rotate-12', ' left-1/2 z-10 -translate-x-1/2', ' right-0 rotate-12'][i]}>
-                    <VideoArt video={v} />
+                    <img src={v.posterUrl} alt="" loading="lazy" className="size-full object-cover" />
+                    <span className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/75 to-transparent" />
+                    <span className="absolute bottom-2.5 left-2.5 right-2.5 truncate text-[10px] font-semibold text-[#F4F1EA]">@{v.creator}</span>
                   </div>
                 ))}
               </div>
@@ -904,7 +1153,8 @@ export default function LandingPage() {
               <div aria-hidden="true" className="relative hidden h-full min-h-[260px] md:block">
                 {[videos[3], videos[0], videos[6]].map((v, i) => (
                   <div key={v.title} className={'absolute bottom-[-30%] aspect-[9/16] w-[38%] overflow-hidden rounded-[1.4rem] border-4 border-[#24372C] shadow-2xl transition-transform duration-500 hover:-translate-y-4 ' + toneBg[v.tone] + [' left-[8%] -rotate-12', ' left-[31%] z-10 -translate-y-6', ' left-[54%] rotate-12'][i]}>
-                    <VideoArt video={v} />
+                    <img src={v.posterUrl} alt="" loading="lazy" className="size-full object-cover" />
+                    <span className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent" />
                   </div>
                 ))}
               </div>
@@ -925,6 +1175,64 @@ export default function LandingPage() {
       <button type="button" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' })} className={'fixed bottom-5 right-5 z-40 grid size-11 place-items-center rounded-full bg-[#24372C] text-[#E6E0D5]! shadow-[0_14px_30px_-12px_rgba(36,55,44,0.9)] transition-all duration-500 hover:-translate-y-1 ' + (scrolled ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-6 opacity-0')}>
         <ChevronUp className="size-5" />
       </button>
+
+      {/* Compact Reel Preview Lightbox for Public Visitors */}
+      {previewReel && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={previewReel.title}
+          onClick={() => setPreviewReel(null)}
+          className="fixed inset-0 z-50 grid place-items-center bg-[#060D09]/80 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="relative w-full max-w-[360px] overflow-hidden rounded-[1.75rem] border border-white/15 bg-[#17241D] text-[#F4F1EA] shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#E6E0D5] text-[10px] font-bold text-[#24372C]">{previewReel.initials}</span>
+                <div className="min-w-0">
+                  <strong className="block truncate text-xs">@{previewReel.creator}</strong>
+                  <span className="block truncate text-[10px] text-[#E6E0D5]/65">{previewReel.category} · {previewReel.town}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close preview"
+                onClick={() => setPreviewReel(null)}
+                className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
+              >
+                <CloseIcon className="size-4" />
+              </button>
+            </div>
+            <div className="relative aspect-[9/16] max-h-[65dvh] w-full bg-black">
+              <video
+                src={previewReel.videoUrl}
+                poster={previewReel.posterUrl}
+                controls
+                autoPlay
+                loop
+                playsInline
+                className="size-full object-contain"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3 px-4 py-3">
+              <p lang="te" className="min-w-0 flex-1 truncate text-xs font-semibold">{previewReel.title}</p>
+              <Link
+                to="/app/reels"
+                className="shrink-0 rounded-full bg-[#E6E0D5] px-3.5 py-1.5 text-[11px]! font-bold! text-[#17241D]! transition hover:bg-white"
+              >
+                Open Reels
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
+      ) : (
+        <div aria-hidden="true" className="min-h-screen bg-[#060D09]" />
+      )}
+    </>
   )
 }
