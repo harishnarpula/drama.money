@@ -54,13 +54,13 @@ export function AiModerationCard({
     : 'bg-rose-100 text-rose-900 border-rose-300'
 
   return (
-    <div className="rounded-xl border border-[#DCE3DC] bg-[#F7FAF7] p-3 text-xs shadow-2xs space-y-2">
+    <div className="min-w-0 space-y-2 overflow-hidden rounded-xl border border-[#DCE3DC] bg-[#F7FAF7] p-3 text-xs shadow-2xs [overflow-wrap:anywhere]">
       {/* 1. Score & Type of Reel/Post (Main Highlight) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3ECE3] pb-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-md bg-[#24372C] px-2.5 py-1 text-xs font-bold text-white">
-            <span>🎯 Type:</span>
-            <span className="text-emerald-300">{report.detectedCategory || 'General Guidance'}</span>
+      <div className="grid min-w-0 gap-2 border-b border-[#E3ECE3] pb-2 min-[560px]:flex min-[560px]:flex-wrap min-[560px]:items-center min-[560px]:justify-between">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="inline-flex max-w-full flex-wrap items-center gap-x-1 rounded-md bg-[#24372C] px-2.5 py-1 text-xs font-bold text-white">
+            <span className="shrink-0">🎯 Type:</span>
+            <span className="min-w-0 text-emerald-300">{report.detectedCategory || 'General Guidance'}</span>
           </span>
 
           {isBackendVerified && (
@@ -71,7 +71,7 @@ export function AiModerationCard({
         </div>
 
         {/* Safety Score Meter */}
-        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-black ${scoreBadgeBg}`}>
+        <span className={`inline-flex w-fit max-w-full flex-wrap items-center gap-x-1.5 rounded-full border px-2.5 py-0.5 text-xs font-black ${scoreBadgeBg}`}>
           <span>Score: {report.safetyScore}/100</span>
           <span>·</span>
           <span>{report.riskLevel === 'CLEAN' ? '✓ Clean' : report.riskLevel === 'DOUBT' ? '⚠ Review Needed' : '✕ High Risk'}</span>
@@ -81,21 +81,21 @@ export function AiModerationCard({
       {/* 2. Below: Crisp AI Summary */}
       <div className="pt-0.5">
         <p className="text-[10px] font-bold uppercase tracking-wider text-[#4E6754]">AI Review Summary</p>
-        <p className="mt-0.5 text-xs font-medium leading-relaxed text-[#233529]">
+        <p className="mt-0.5 whitespace-normal text-xs font-medium leading-relaxed text-[#233529]">
           {report.summary}
         </p>
       </div>
 
       {/* AI suggested rejection reason chip (if content is doubtful or high risk) */}
       {report.suggestedRejectionReason && onApplyRejectionReason && (
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-rose-50/80 p-2 border border-rose-200">
-          <p className="text-[11px] text-rose-900 leading-tight">
+        <div className="grid min-w-0 gap-2 rounded-lg border border-rose-200 bg-rose-50/80 p-2 min-[560px]:grid-cols-[minmax(0,1fr)_auto] min-[560px]:items-center">
+          <p className="min-w-0 whitespace-normal text-[11px] leading-relaxed text-rose-900">
             <strong>AI Note:</strong> {report.suggestedRejectionReason}
           </p>
           <button
             type="button"
             onClick={() => onApplyRejectionReason(report.suggestedRejectionReason!)}
-            className="shrink-0 rounded bg-rose-700 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-rose-800 transition active:scale-95"
+            className="w-fit shrink-0 rounded bg-rose-700 px-2 py-1 text-[10px] font-bold text-white transition hover:bg-rose-800 active:scale-95"
           >
             Use for Reject
           </button>
@@ -103,7 +103,7 @@ export function AiModerationCard({
       )}
 
       {/* Optional details toggle */}
-      <div className="flex items-center justify-between border-t border-[#EAEFEA] pt-1.5 text-[11px] text-[#5A695D]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EAEFEA] pt-1.5 text-[11px] text-[#5A695D]">
         <span>Language: {report.languageDetected}</span>
         <button
           type="button"

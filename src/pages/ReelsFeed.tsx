@@ -168,7 +168,7 @@ function ReelItem({ reel, isActive, isMuted, toggleMute }: ReelItemProps) {
 
   return (
     <article
-      className="relative flex aspect-[9/16] h-[min(calc(100%-1rem),46rem)] max-h-[calc(100dvh-2rem)] w-auto max-w-[min(100%,440px)] shrink-0 items-center justify-center overflow-hidden rounded-[24px] bg-black shadow-2xl border border-black/20"
+      className="relative flex h-full w-full shrink-0 items-center justify-center overflow-hidden bg-black max-[680px]:border-0 max-[680px]:shadow-none min-[681px]:aspect-[9/16] min-[681px]:h-[min(calc(100%-1rem),46rem)] min-[681px]:max-h-[calc(100dvh-2rem)] min-[681px]:w-auto min-[681px]:max-w-[min(100%,440px)] min-[681px]:rounded-[24px] min-[681px]:border min-[681px]:border-black/20 min-[681px]:shadow-2xl"
       aria-label={`Reel by @${username}`}
     >
       {/* Video Element */}
@@ -183,7 +183,7 @@ function ReelItem({ reel, isActive, isMuted, toggleMute }: ReelItemProps) {
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onTimeUpdate={handleTimeUpdate}
-        className="h-full w-full cursor-pointer object-contain bg-black"
+        className="h-full w-full cursor-pointer bg-black object-cover min-[681px]:object-contain"
       />
 
       {/* Floating Big Heart on Double Tap */}
@@ -456,20 +456,9 @@ export default function ReelsFeed() {
 
   return (
     <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#F8F6F1]">
-      {/* Top Header */}
-      <header className="absolute top-3 inset-x-0 z-30 flex items-center justify-between px-6 pointer-events-none">
-        <h1 className="text-lg font-black tracking-wider text-[#17251D]">REELS</h1>
-        <Link
-          to="/app/upload?type=video"
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white shadow hover:bg-emerald-700 transition"
-        >
-          <PlusIcon className="size-4" /> Upload
-        </Link>
-      </header>
-
       {/* Main Snap Scroller */}
       {loading ? (
-        <div role="status" className="relative mx-auto aspect-[9/16] h-[min(calc(100%-1rem),46rem)] max-h-[calc(100dvh-2rem)] w-auto max-w-[min(100%,440px)] overflow-hidden rounded-[24px] border border-[#D8D2C8] bg-white shadow-md flex flex-col items-center justify-center gap-3">
+        <div role="status" className="relative mx-auto flex h-full w-full flex-col items-center justify-center gap-3 overflow-hidden bg-white max-[680px]:border-0 min-[681px]:aspect-[9/16] min-[681px]:h-[min(calc(100%-1rem),46rem)] min-[681px]:max-h-[calc(100dvh-2rem)] min-[681px]:w-auto min-[681px]:max-w-[min(100%,440px)] min-[681px]:rounded-[24px] min-[681px]:border min-[681px]:border-[#D8D2C8] min-[681px]:shadow-md">
           <span className="sr-only">Loading reels…</span>
           <span className="size-9 rounded-full border-3 border-emerald-600 border-t-transparent animate-spin" />
           <p className="text-xs font-semibold text-[#526157]">Loading reels…</p>
@@ -513,7 +502,7 @@ export default function ReelsFeed() {
           {reels.map((reel, index) => (
             <div
               key={reel.id}
-              className="flex h-full w-full snap-start snap-always items-center justify-center p-2 sm:py-3 sm:px-4"
+              className="flex h-full w-full snap-start snap-always items-center justify-center p-0 min-[681px]:px-4 min-[681px]:py-3"
             >
               <ReelItem
                 reel={reel}

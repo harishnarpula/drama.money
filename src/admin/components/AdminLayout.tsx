@@ -51,7 +51,7 @@ export function AdminLayout() {
   }
 
   return (
-    <div className={`h-dvh w-full overflow-hidden bg-[#F4F5F1] text-[#17251E] min-[761px]:grid ${sidebarCollapsed ? 'min-[761px]:grid-cols-[78px_minmax(0,1fr)]' : 'min-[761px]:grid-cols-[260px_minmax(0,1fr)]'}`}>
+    <div className={`h-dvh w-full overflow-hidden bg-[#F4F5F1] text-[#17251E] transition-[grid-template-columns] duration-300 ease-[cubic-bezier(.22,.8,.25,1)] motion-reduce:transition-none min-[761px]:grid ${sidebarCollapsed ? 'min-[761px]:grid-cols-[78px_minmax(0,1fr)]' : 'min-[761px]:grid-cols-[260px_minmax(0,1fr)]'}`}>
       {menuOpen && (
         <button
           className="fixed inset-0 z-[90] h-full w-full border-0 bg-[rgba(13,25,18,.48)] backdrop-blur-[2px] min-[761px]:hidden"
@@ -62,7 +62,7 @@ export function AdminLayout() {
       )}
       <aside
         id="admin-navigation"
-        className={`fixed inset-y-0 left-0 z-[91] flex h-dvh min-h-0 w-[min(290px,84vw)] flex-col overflow-hidden bg-[linear-gradient(165deg,#20382c_0%,#14251d_75%)] px-4 pt-[22px] pb-4 text-[#ECF3EE] shadow-[16px_0_45px_rgba(14,30,22,.24)] transition-[transform,visibility] duration-200 min-[761px]:static min-[761px]:z-auto min-[761px]:w-auto min-[761px]:translate-x-0 min-[761px]:visible min-[761px]:shadow-[16px_0_45px_rgba(14,30,22,.12)] ${sidebarCollapsed ? 'min-[761px]:px-[11px]' : 'min-[761px]:px-4'} ${menuOpen ? 'translate-x-0 visible' : '-translate-x-[105%] invisible'}`}
+        className={`fixed inset-y-0 left-0 z-[91] flex h-dvh min-h-0 w-[min(290px,84vw)] flex-col overflow-hidden bg-[linear-gradient(165deg,#20382c_0%,#14251d_75%)] px-4 pt-[22px] pb-4 text-[#ECF3EE] shadow-[16px_0_45px_rgba(14,30,22,.24)] transition-[transform,visibility,padding] duration-300 ease-[cubic-bezier(.22,.8,.25,1)] motion-reduce:transition-none min-[761px]:static min-[761px]:z-auto min-[761px]:w-auto min-[761px]:translate-x-0 min-[761px]:visible min-[761px]:shadow-[16px_0_45px_rgba(14,30,22,.12)] ${sidebarCollapsed ? 'min-[761px]:px-[11px]' : 'min-[761px]:px-4'} ${menuOpen ? 'translate-x-0 visible' : '-translate-x-[105%] invisible'}`}
         aria-label="Admin navigation"
       >
         <NavLink to="/admin/dashboard" aria-label="Drama.Money control centre" className={`flex items-center gap-3 px-2 pb-5 text-inherit no-underline ${sidebarCollapsed ? 'min-[761px]:justify-center min-[761px]:px-0' : ''}`} onClick={() => setMenuPath(null)}>
@@ -73,30 +73,30 @@ export function AdminLayout() {
         <nav className={`grid min-h-0 flex-1 gap-[15px] overflow-x-hidden overflow-y-auto px-0.5 pb-2 [scrollbar-color:rgba(219,231,222,.38)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-thumb]:rounded-[10px] [&::-webkit-scrollbar-thumb]:bg-[rgba(219,231,222,.32)] [&::-webkit-scrollbar-thumb:hover]:bg-[rgba(219,231,222,.55)] ${sidebarCollapsed ? 'min-[761px]:justify-items-center min-[761px]:px-0' : ''}`}>
           {navGroups.map((group) => (
             <section key={group.label} className={`grid gap-[3px] ${sidebarCollapsed ? 'min-[761px]:justify-items-center' : ''}`}>
-              <small className={`px-[11px] pb-1.5 text-[10px] font-[850] uppercase tracking-[.14em] text-[#70887A] ${sidebarCollapsed ? 'min-[761px]:hidden' : ''}`}>{group.label}</small>
+              <small className={`overflow-hidden px-[11px] text-[10px] font-[850] uppercase tracking-[.14em] text-[#70887A] transition-[max-height,padding,opacity,transform] duration-200 ease-out motion-reduce:transition-none ${sidebarCollapsed ? 'min-[761px]:max-h-0 min-[761px]:-translate-x-1 min-[761px]:p-0 min-[761px]:opacity-0' : 'max-h-6 pb-1.5 opacity-100'}`}>{group.label}</small>
               {group.items.map(({ to, label, icon: Icon }) => (
                 <NavLink
                   key={to}
                   to={to}
                   end={to === '/admin/dashboard'}
-                  className={({ isActive }) => `flex h-11 items-center gap-[11px] rounded-[10px] px-[11px] text-[13px] font-[650] no-underline transition-colors duration-200 [&_svg]:w-[17px] [&_svg]:shrink-0 ${sidebarCollapsed ? 'min-[761px]:w-11 min-[761px]:justify-center min-[761px]:px-0' : ''} ${isActive ? 'bg-[linear-gradient(135deg,#f0eee5,#dfe5dc)] text-[#183026] shadow-[0_10px_26px_rgba(0,0,0,.18)]' : 'text-[#AFBEB5] hover:bg-white/[.09] hover:text-white'}`}
+                  className={({ isActive }) => `flex h-11 items-center gap-[11px] rounded-[10px] px-[11px] text-[13px] font-[650] no-underline transition-[width,padding,gap,background-color,color] duration-300 ease-out motion-reduce:transition-none [&_svg]:w-[17px] [&_svg]:shrink-0 ${sidebarCollapsed ? 'min-[761px]:w-11 min-[761px]:justify-center min-[761px]:gap-0 min-[761px]:px-0' : ''} ${isActive ? 'bg-[linear-gradient(135deg,#f0eee5,#dfe5dc)] text-[#183026] shadow-[0_10px_26px_rgba(0,0,0,.18)]' : 'text-[#AFBEB5] hover:bg-white/[.09] hover:text-white'}`}
                   onClick={() => setMenuPath(null)}
                 >
                   <Icon />
-                  <span className={sidebarCollapsed ? 'min-[761px]:hidden' : ''}>{label}</span>
+                  <span className={`overflow-hidden whitespace-nowrap transition-[max-width,opacity,transform] duration-200 ease-out motion-reduce:transition-none ${sidebarCollapsed ? 'min-[761px]:max-w-0 min-[761px]:-translate-x-1 min-[761px]:opacity-0' : 'max-w-40 opacity-100'}`}>{label}</span>
                 </NavLink>
               ))}
             </section>
           ))}
         </nav>
-        <div className={`mt-auto grid grid-cols-[36px_minmax(0,1fr)_28px] items-center gap-[9px] border-t border-white/[.08] px-[7px] pt-[15px] pb-0.5 ${sidebarCollapsed ? 'min-[761px]:grid-cols-1 min-[761px]:justify-items-center' : ''}`}>
+        <div className={`mt-auto grid grid-cols-[36px_minmax(0,1fr)_28px] items-center gap-[9px] border-t border-white/[.08] px-[7px] pt-[15px] pb-0.5 transition-[grid-template-columns,gap,padding] duration-300 ease-out motion-reduce:transition-none ${sidebarCollapsed ? 'min-[761px]:grid-cols-[36px_0px_0px] min-[761px]:gap-0 min-[761px]:justify-items-center min-[761px]:px-0' : ''}`}>
           <span className="grid size-9 place-items-center rounded-[11px] bg-[linear-gradient(145deg,#f5d7be,#e99e73)] text-[10px] font-black text-[#20382C]">{initials}</span>
-          <div className={`min-w-0 ${sidebarCollapsed ? 'min-[761px]:hidden' : ''}`}>
+          <div className={`min-w-0 overflow-hidden transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${sidebarCollapsed ? 'min-[761px]:-translate-x-1 min-[761px]:opacity-0' : 'opacity-100'}`}>
             <strong className="block truncate text-[11px]">{displayName}</strong>
             <small className="mt-[3px] block truncate text-[9px] text-[#81978A]">{displayEmail}</small>
           </div>
           <button
-            className={`grid cursor-pointer place-items-center border-0 bg-transparent p-1 text-[#9DB0A4] hover:text-white ${sidebarCollapsed ? 'min-[761px]:hidden' : ''}`}
+            className={`grid cursor-pointer place-items-center border-0 bg-transparent p-1 text-[#9DB0A4] transition-[opacity,transform,color] duration-200 ease-out hover:text-white motion-reduce:transition-none ${sidebarCollapsed ? 'min-[761px]:pointer-events-none min-[761px]:translate-x-1 min-[761px]:opacity-0' : 'opacity-100'}`}
             onClick={() => {
               logout()
               navigate('/admin/login')

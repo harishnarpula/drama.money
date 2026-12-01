@@ -760,7 +760,13 @@ export const api = {
     create: (body: CreateReelRequest) => request<ReelResponse>('/api/reels', {
       method: 'POST',
       auth: true,
-      body: JSON.stringify(body),
+      // The backend coordinate columns accept no more than seven decimal places.
+      // Enforce that at the request boundary so every reel creation caller is safe.
+      body: JSON.stringify({
+        ...body,
+        latitude: Number(body.latitude.toFixed(7)),
+        longitude: Number(body.longitude.toFixed(7)),
+      }),
     }),
     toggleLike: (reelId: string) =>
       request<LikeToggleResponse>(`/api/reels/${encodeURIComponent(reelId)}/likes/toggle`, { method: 'POST', auth: true }),

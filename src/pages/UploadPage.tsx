@@ -3,6 +3,7 @@ import type { FormEvent, MouseEvent as ReactMouseEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context'
 import { CameraIcon, CloseIcon, FilmReelIcon, PlayIcon, PlusIcon } from '../components/Icons'
+import PostImageCarousel from '../components/PostImageCarousel'
 import { api } from '../services/api'
 import type { MediaUpload, UploadMediaType } from '../services/api'
 import { clearPageCache } from '../services/pageCache'
@@ -46,33 +47,6 @@ function useEntered() {
     return () => cancelAnimationFrame(id)
   }, [])
   return entered
-}
-
-function PreviewTile({ image, index, busy, onRemove }: { image: MediaUpload; index: number; busy: boolean; onRemove: () => void }) {
-  const entered = useEntered()
-  return (
-    <li
-      className={`group relative aspect-square min-w-0 transition-all duration-700 ease-[cubic-bezier(.2,.9,.25,1.2)] motion-reduce:transition-none ${
-        entered
-          ? 'opacity-100 [transform:perspective(700px)_rotateY(0deg)_scale(1)]'
-          : 'opacity-0 [transform:perspective(700px)_rotateY(-75deg)_scale(.55)]'
-      }`}
-    >
-      <div className="h-full w-full overflow-hidden rounded-xl bg-[#24372C] shadow-[0_8px_18px_-10px_rgba(36,55,44,.22)] ring-1 ring-[#24372C]/10 transition duration-300 group-hover:-translate-y-1 group-hover:scale-[1.04] group-hover:shadow-[0_16px_26px_-12px_rgba(36,55,44,.5)] motion-reduce:transition-none">
-        <img className="block h-full w-full object-cover transition duration-500 group-hover:scale-110 motion-reduce:transition-none" src={image.presignedUrl} alt={image.fileName} />
-        <span className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-[#E6E0D5]/25 to-transparent opacity-0 transition group-hover:opacity-100" aria-hidden="true" />
-      </div>
-      <button
-        className={`absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-[#24372C] text-lg leading-none text-[#E6E0D5] shadow-md ring-1 ring-[#E6E0D5]/40 transition enabled:hover:scale-110 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none ${focusRing}`}
-        type="button"
-        aria-label={`Remove image ${index + 1}: ${image.fileName}`}
-        disabled={busy}
-        onClick={onRemove}
-      >
-        <span aria-hidden="true">×</span>
-      </button>
-    </li>
-  )
 }
 
 function ImagePostForm() {
@@ -206,17 +180,12 @@ function ImagePostForm() {
             }}
           >
             {hasImages && (
-              <ul className="m-0 grid max-h-[420px] flex-1 list-none grid-cols-[repeat(auto-fill,minmax(130px,1fr))] content-start gap-3 overflow-y-auto p-4" aria-label="Uploaded images">
-                {images.map((image, index) => (
-                  <PreviewTile
-                    key={`${image.id}-${index}`}
-                    image={image}
-                    index={index}
-                    busy={busy}
-                    onRemove={() => setImages((current) => current.filter((_, imageIndex) => imageIndex !== index))}
-                  />
-                ))}
-              </ul>
+              <PostImageCarousel
+                images={images.map((image) => ({ id: image.id, imageUrl: image.presignedUrl, displayOrder: 0 }))}
+                eager
+                onRemove={busy ? undefined : (index) => setImages((current) => current.filter((_, imageIndex) => imageIndex !== index))}
+                className="m-3 min-h-[300px] flex-1 overflow-hidden rounded-2xl bg-[#0E1C15] shadow-[0_14px_30px_-18px_#000] ring-1 ring-white/15 [--post-image-height:440px] [--post-image-ratio:4/3] sm:m-4"
+              />
             )}
 
             <div
@@ -299,6 +268,19 @@ function ImagePostForm() {
 
 const maxReelBytes = 30_000_000
 
+function formatFileSize(bytes: number) {
+  if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1_000))} KB`
+  return `${(bytes / 1_000_000).toFixed(1)} MB`
+}
+
+function reelFormat(file: File) {
+  return /\.mov$/i.test(file.name) ? 'MOV' : 'MP4'
+}
+
+function imageFormat(file: File) {
+  return /\.png$/i.test(file.name) ? 'PNG' : 'JPEG'
+}
+
 function validateReelVideo(file: File) {
   if (file.size > maxReelBytes) throw new Error('The video must be 30 MB or smaller.')
   const mimeType = /\.mp4$/i.test(file.name) ? 'video/mp4' : /\.mov$/i.test(file.name) ? 'video/quicktime' : null
@@ -365,6 +347,7 @@ function ReelUploadForm() {
     setError('')
     try {
       const valid = validateReelVideo(file)
+      uploaded.current.REEL_VIDEO = undefined
       setVideo({ file: valid, preview: URL.createObjectURL(valid) })
       setSuccess('')
     } catch (cause) {
@@ -377,6 +360,7 @@ function ReelUploadForm() {
     setCheckingCover(true)
     try {
       const valid = await validateImage(file)
+      uploaded.current.REEL_COVER = undefined
       setCover({ file: valid, preview: URL.createObjectURL(valid) })
       setSuccess('')
     } catch (cause) {
@@ -401,7 +385,11 @@ function ReelUploadForm() {
     setSuccess('')
     setStage('Getting your location…')
     try {
-      const { latitude, longitude } = await getReelLocation()
+      const coordinates = await getReelLocation()
+      // The reels API stores coordinates with seven decimal places. Browser
+      // geolocation often returns more precision, which the database rejects.
+      const latitude = Number(coordinates.latitude.toFixed(7))
+      const longitude = Number(coordinates.longitude.toFixed(7))
       setStage('Uploading video…')
       const videoUrl = await upload(video.file, 'REEL_VIDEO', user.id)
       let coverUrl: string | undefined
@@ -441,11 +429,20 @@ function ReelUploadForm() {
             if (file) selectVideo(file)
           }} />
           {video ? (
-            <div className="overflow-hidden rounded-2xl bg-[#0E1C15] ring-1 ring-white/15">
-              <video key={`${video.preview}:${coverPreview ?? ''}`} src={video.preview} poster={coverPreview} controls playsInline preload="metadata" aria-label="Reel video preview" className="block aspect-video max-h-[65dvh] w-full object-contain md:min-h-72" />
-              <div className="flex items-center justify-between gap-2 border-t border-white/10 px-3 py-2">
-                <p className="min-w-0 truncate text-sm" title={video.file.name}>{video.file.name}</p>
-                <button type="button" aria-label="Remove video" className={`${editButton} shrink-0 hover:bg-white/10`} onClick={() => { setVideo(null); setError('') }}><CloseIcon className="size-4" /></button>
+            <div className="overflow-hidden rounded-2xl bg-[#09140E] shadow-[0_18px_42px_-24px_#000] ring-1 ring-white/15">
+              <div className="relative grid h-[clamp(20rem,52dvh,30rem)] place-items-center overflow-hidden bg-[radial-gradient(circle_at_center,#2F4D3D_0%,#0E1C15_68%)]">
+                <span className="pointer-events-none absolute inset-x-1/4 top-1/4 h-1/2 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
+                <video key={`${video.preview}:${coverPreview ?? ''}`} src={video.preview} poster={coverPreview} controls playsInline preload="metadata" aria-label="Your selected reel preview" className="relative block h-full w-full object-contain" />
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-white/[.04] px-3 py-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/10 text-[#D6E8DD]"><FilmReelIcon className="size-4" /></span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold">Video ready</span>
+                    <span className="block text-xs text-[#B8CCC0]">{reelFormat(video.file)} · {formatFileSize(video.file.size)}</span>
+                  </span>
+                </div>
+                <button type="button" aria-label="Remove selected video" className={`${editButton} shrink-0 hover:bg-white/10`} onClick={() => { uploaded.current.REEL_VIDEO = undefined; setVideo(null); setError('') }}><CloseIcon className="size-4" /></button>
               </div>
             </div>
           ) : (
@@ -470,10 +467,11 @@ function ReelUploadForm() {
               <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#24372C]/15 bg-[#E6E0D5]/35 p-2">
                 <img src={cover.preview} alt="Reel thumbnail preview" className="size-20 shrink-0 rounded-lg bg-[#24372C]/10 object-contain" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold" title={cover.file.name}>{cover.file.name}</p>
+                  <p className="text-sm font-semibold">Thumbnail ready</p>
+                  <p className="mt-0.5 text-xs font-normal text-[#526157]">{imageFormat(cover.file)} · {formatFileSize(cover.file.size)}</p>
                   <button type="button" disabled={checkingCover} className={`${editButton} -ml-3 hover:bg-[#24372C]/5`} onClick={() => coverInput.current?.click()}>{checkingCover ? 'Checking…' : 'Replace thumbnail'}</button>
                 </div>
-                <button type="button" disabled={checkingCover} aria-label="Remove thumbnail" className={`${editButton} shrink-0 hover:bg-[#24372C]/5`} onClick={() => { setCover(null); setError('') }}><CloseIcon className="size-4" /></button>
+                <button type="button" disabled={checkingCover} aria-label="Remove thumbnail" className={`${editButton} shrink-0 hover:bg-[#24372C]/5`} onClick={() => { uploaded.current.REEL_COVER = undefined; setCover(null); setError('') }}><CloseIcon className="size-4" /></button>
               </div>
             ) : (
               <button type="button" disabled={checkingCover} className={`flex w-full items-center gap-3 rounded-2xl border border-dashed border-[#24372C]/30 bg-[#E6E0D5]/35 p-3 text-left hover:bg-[#E6E0D5]/60 ${focusRing}`} onClick={() => coverInput.current?.click()}>

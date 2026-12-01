@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, ApiError, getStoredAdminAuth } from '../../services/api'
 import type { ContentReviewDecision, MediaPage, PostStatus, ReelResponse } from '../../services/api'
@@ -23,7 +23,7 @@ export function ReelReviewPage() {
   const filter = params.get('status')
   const status = filter === 'ALL' ? undefined : filter === 'APPROVED' || filter === 'REJECTED' ? filter : 'PENDING'
 
-  return <ReelReviewQueue filter={status} onFilterChange={(value) => setParams({ status: value ?? 'ALL' })} />
+  return <ReelReviewQueue key={status ?? 'ALL'} filter={status} onFilterChange={(value) => setParams({ status: value ?? 'ALL' })} />
 }
 
 function ReelReviewQueue({ filter, onFilterChange }: { filter: PostStatus | undefined; onFilterChange: (filter: PostStatus | undefined) => void }) {
@@ -34,14 +34,13 @@ function ReelReviewQueue({ filter, onFilterChange }: { filter: PostStatus | unde
   const [refresh, setRefresh] = useState(0)
   const [reels, setReels] = useState<ReelResponse[]>(cachedPage?.content ?? [])
   const [last, setLast] = useState(cachedPage?.last ?? false)
-  const [loading, setLoading] = useState(!cachedPage)
+  const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [reviewingId, setReviewingId] = useState<string | null>(null)
   const [rejectingId, setRejectingId] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [reviewError, setReviewError] = useState<{ id: string; message: string } | null>(null)
   const [notice, setNotice] = useState('')
-  const hasLoadedRef = useRef(Boolean(cachedPage))
 
   useEffect(() => {
     let active = true
@@ -50,10 +49,9 @@ function ReelReviewQueue({ filter, onFilterChange }: { filter: PostStatus | unde
       setReels(result.content)
       setLast(result.last)
       setLoadError('')
-      hasLoadedRef.current = true
       writePageCache(`admin:${cacheOwner}:reels:${filter ?? 'ALL'}:${page}`, result)
     }).catch((cause: unknown) => {
-      if (!active || hasLoadedRef.current) return
+      if (!active) return
       setLoadError(cause instanceof ApiError && cause.status === 403
         ? 'This account does not have Reel Review permission. Sign in with an authorized admin account.'
         : cause instanceof Error ? cause.message : 'Please try again.')
@@ -64,6 +62,7 @@ function ReelReviewQueue({ filter, onFilterChange }: { filter: PostStatus | unde
   }, [cacheOwner, filter, page, refresh])
 
   function loadPage(nextPage: number) {
+    setLoading(true)
     setLoadError('')
     const cached = readPageCache<MediaPage<ReelResponse>>(`admin:${cacheOwner}:reels:${filter ?? 'ALL'}:${nextPage}`)
     if (cached) {
@@ -117,10 +116,11 @@ function ReelReviewQueue({ filter, onFilterChange }: { filter: PostStatus | unde
     <AdminPage eyebrow="MODERATION" title="Reel Review" subtitle="Review video reels submitted by users.">
       <nav aria-label="Filter by moderation status" className="mb-4 flex flex-wrap gap-2">
         {filters.map(({ label, value }) => (
-          <button key={label} type="button" aria-pressed={filter === value} disabled={!!reviewingId}
+          <button key={label} type="button" aria-pressed={filter === value} disabled={loading || !!reviewingId}
             className={`${buttonClass} ${filter === value ? 'bg-[#24372C] text-white' : 'bg-white text-[#24372C] hover:bg-[#F1EEE7]'}`}
             onClick={() => {
               if (filter === value) return
+              setLoading(true)
               const cached = readPageCache<MediaPage<ReelResponse>>(`admin:${cacheOwner}:reels:${value ?? 'ALL'}:0`)
               if (cached) {
                 setReels(cached.content)
@@ -156,12 +156,12 @@ function ReelReviewQueue({ filter, onFilterChange }: { filter: PostStatus | unde
               hasVideo: !!reel.videoUrl,
             })
             return (
-              <article key={reel.id} className="mx-auto grid w-full max-w-[72rem] min-w-0 items-start gap-4 rounded-2xl border border-[#D8D2C8] bg-white p-3.5 md:grid-cols-[190px_minmax(0,1fr)]">
-                <div className="min-w-0 md:col-span-2">
+              <article key={reel.id} className="mx-auto grid w-full max-w-[72rem] min-w-0 items-start gap-4 rounded-2xl border border-[#D8D2C8] bg-white p-3.5 xl:grid-cols-[190px_minmax(0,1fr)]">
+                <div className="min-w-0 xl:col-span-2">
                   <UploaderIdentity creator={reel.creator} />
                 </div>
                 {/* Compact Reel Player */}
-                <div className="flex justify-center rounded-xl border border-[#E1DDD4] bg-[#172D25] p-1.5 w-[190px] mx-auto md:mx-0">
+                <div className="mx-auto flex w-[190px] justify-center rounded-xl border border-[#E1DDD4] bg-[#172D25] p-1.5 xl:mx-0">
                   <video controls preload="metadata" poster={reel.coverUrl || undefined} src={reel.videoUrl} className="aspect-[9/16] h-[300px] w-auto rounded-lg bg-black object-contain" aria-label="Reel submitted for review" />
                 </div>
                 <div className="min-w-0 space-y-2.5 [overflow-wrap:anywhere]">
@@ -170,6 +170,9 @@ function ReelReviewQueue({ filter, onFilterChange }: { filter: PostStatus | unde
                   </div>
                   <h2 className="whitespace-pre-wrap text-sm font-semibold text-[#1C2820]">{reel.caption || 'Untitled reel'}</h2>
                   {reel.hashtags && <p className="text-xs font-semibold text-[#355642]">{reel.hashtags}</p>}
+                </div>
+
+                <div className="min-w-0 space-y-2.5 [overflow-wrap:anywhere] xl:col-span-2">
 
                   {/* AI Content Monitoring & Safety Card (Score + Type + Summary) */}
                   <AiModerationCard

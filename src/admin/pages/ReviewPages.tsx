@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import PostImageCarousel from '../../components/PostImageCarousel'
 import { api, ApiError, getStoredAdminAuth } from '../../services/api'
@@ -24,7 +24,7 @@ function ReviewLoading() {
     <div role="status" className="space-y-3">
       <span className="sr-only">Loading posts for review…</span>
       {[0, 150, 300].map((delay) => (
-        <div key={delay} aria-hidden="true" className="grid gap-4 rounded-2xl border border-[#D8D2C8] bg-white p-4 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+        <div key={delay} aria-hidden="true" className="grid gap-4 rounded-2xl border border-[#D8D2C8] bg-white p-4 xl:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
           <div className="aspect-video rounded-xl bg-linear-to-br from-[#DCE7DA] via-[#F1F4ED] to-[#E9E4D9] motion-safe:animate-pulse" style={{ animationDelay: `${delay}ms` }} />
           <div className="grid content-center gap-3 motion-safe:animate-pulse" style={{ animationDelay: `${delay}ms` }}>
             <div className="h-5 w-20 rounded-full bg-[#E2EBE1]" />
@@ -43,7 +43,7 @@ export function ReviewQueuePage() {
   const filter = params.get('status')
   const status = filter === 'ALL' ? undefined : filter === 'APPROVED' || filter === 'REJECTED' ? filter : 'PENDING'
 
-  return <ReviewQueue filter={status} onFilterChange={(value) => setParams({ status: value ?? 'ALL' })} />
+  return <ReviewQueue key={status ?? 'ALL'} filter={status} onFilterChange={(value) => setParams({ status: value ?? 'ALL' })} />
 }
 
 function ReviewQueue({ filter, onFilterChange }: { filter: PostStatus | undefined; onFilterChange: (filter: PostStatus | undefined) => void }) {
@@ -54,14 +54,13 @@ function ReviewQueue({ filter, onFilterChange }: { filter: PostStatus | undefine
   const [refresh, setRefresh] = useState(0)
   const [posts, setPosts] = useState<PostResponse[]>(cachedPage?.content ?? [])
   const [last, setLast] = useState(cachedPage?.last ?? false)
-  const [loading, setLoading] = useState(!cachedPage)
+  const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [reviewingId, setReviewingId] = useState<string | null>(null)
   const [rejectingId, setRejectingId] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [reviewError, setReviewError] = useState<{ id: string; message: string } | null>(null)
   const [notice, setNotice] = useState('')
-  const hasLoadedRef = useRef(Boolean(cachedPage))
 
   useEffect(() => {
     let active = true
@@ -70,10 +69,9 @@ function ReviewQueue({ filter, onFilterChange }: { filter: PostStatus | undefine
       setPosts(result.content)
       setLast(result.last)
       setLoadError('')
-      hasLoadedRef.current = true
       writePageCache(`admin:${cacheOwner}:posts:${filter ?? 'ALL'}:${page}`, result)
     }).catch((cause: unknown) => {
-      if (!active || hasLoadedRef.current) return
+      if (!active) return
       setLoadError(cause instanceof ApiError && cause.status === 403
         ? 'This account does not have Post Review permission. Sign in with an authorized admin account.'
         : cause instanceof Error ? cause.message : 'Please try again.')
@@ -84,6 +82,7 @@ function ReviewQueue({ filter, onFilterChange }: { filter: PostStatus | undefine
   }, [cacheOwner, filter, page, refresh])
 
   function loadPage(nextPage: number) {
+    setLoading(true)
     setLoadError('')
     const cached = readPageCache<MediaPage<PostResponse>>(`admin:${cacheOwner}:posts:${filter ?? 'ALL'}:${nextPage}`)
     if (cached) {
@@ -137,10 +136,11 @@ function ReviewQueue({ filter, onFilterChange }: { filter: PostStatus | undefine
     <AdminPage eyebrow="MODERATION" title="Post Review" subtitle="Review image posts submitted by users.">
       <nav aria-label="Filter by moderation status" className="mb-4 flex flex-wrap gap-2">
         {filters.map(({ label, value }) => (
-          <button key={label} type="button" aria-pressed={filter === value} disabled={!!reviewingId}
+          <button key={label} type="button" aria-pressed={filter === value} disabled={loading || !!reviewingId}
             className={`${buttonClass} ${filter === value ? 'bg-[#24372C] text-white' : 'bg-white text-[#24372C] hover:bg-[#F1EEE7]'}`}
             onClick={() => {
               if (filter === value) return
+              setLoading(true)
               const cached = readPageCache<MediaPage<PostResponse>>(`admin:${cacheOwner}:posts:${value ?? 'ALL'}:0`)
               if (cached) {
                 setPosts(cached.content)
@@ -174,17 +174,20 @@ function ReviewQueue({ filter, onFilterChange }: { filter: PostStatus | undefine
               mediaCount: post.images.length,
             })
             return (
-              <article key={post.id} className="mx-auto grid w-full max-w-[72rem] min-w-0 items-start gap-4 rounded-2xl border border-[#D8D2C8] bg-white p-3.5 md:grid-cols-[280px_minmax(0,1fr)]">
-                <div className="min-w-0 md:col-span-2">
+              <article key={post.id} className="mx-auto grid w-full max-w-[72rem] min-w-0 items-start gap-4 rounded-2xl border border-[#D8D2C8] bg-white p-3.5 xl:grid-cols-[minmax(260px,32%)_minmax(0,1fr)] xl:items-stretch">
+                <div className="min-w-0 xl:col-span-2">
                   <UploaderIdentity creator={post.creator} />
                 </div>
-                {images.length > 0 && <PostImageCarousel images={images} eager className="w-full self-start overflow-hidden rounded-xl border border-[#E7E2D9] bg-[#F4F2ED] [--post-image-height:260px] [--post-image-ratio:4/3]" />}
+                {images.length > 0 && <PostImageCarousel images={images} eager matchHeightOnWide className="h-full w-full self-stretch overflow-hidden rounded-xl border border-[#E7E2D9] bg-[#F4F2ED] [--post-image-height:260px] [--post-image-ratio:4/3]" />}
                 <div className="min-w-0 space-y-2.5 [overflow-wrap:anywhere]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-block rounded-full bg-[#EEF1EF] px-2.5 py-0.5 text-xs font-bold text-[#24372C]">{post.postStatus ? statusLabels[post.postStatus] : 'Status unavailable'}</span>
                   </div>
                   <h2 className="whitespace-pre-wrap text-sm font-semibold text-[#1C2820]">{post.caption || 'Untitled post'}</h2>
                   {post.hashtags && <p className="text-xs font-semibold text-[#355642]">{post.hashtags}</p>}
+                </div>
+
+                <div className="min-w-0 space-y-2.5 [overflow-wrap:anywhere] xl:col-span-2">
 
                   {/* AI Content Monitoring & Safety Card */}
                   <AiModerationCard

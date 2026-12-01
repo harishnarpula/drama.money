@@ -214,8 +214,8 @@ export default function EditProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 antialiased">
-      <header className="mb-6 flex items-end justify-between border-b border-[#D8D2C8] pb-4">
+    <div className="mx-auto max-w-3xl overflow-x-hidden px-3 py-4 antialiased sm:px-6 sm:py-8">
+      <header className="mb-4 flex items-end justify-between border-b border-[#D8D2C8] pb-3 sm:mb-6 sm:pb-4">
         <div>
           <p className="text-[10px] font-black tracking-widest text-[#24372C]/60 uppercase">Your Account</p>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#24372C]">Edit profile</h1>
@@ -228,10 +228,10 @@ export default function EditProfilePage() {
         </Link>
       </header>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-        <section className="flex flex-col items-center gap-4 rounded-2xl border border-[#D8D2C8] bg-white p-4 shadow-sm sm:flex-row sm:gap-6 sm:p-6">
+      <form onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-4 [&_input]:text-[16px] [&_select]:text-[16px] [&_textarea]:text-[16px] sm:gap-6 sm:[&_input]:text-sm sm:[&_select]:text-sm sm:[&_textarea]:text-sm">
+        <section className="flex items-center gap-4 rounded-2xl border border-[#D8D2C8] bg-white p-3 shadow-sm sm:gap-6 sm:p-6">
           <ProfilePhotoPicker />
-          <div className="min-w-0 flex-1 text-center sm:text-left">
+          <div className="min-w-0 flex-1 text-left">
             <h2 className="text-base font-bold text-[#24372C]">Profile photo</h2>
             <p className="mt-1 text-sm text-[#657067]">Select your photo to upload a JPG, PNG or WebP image up to 2 MB.</p>
           </div>
@@ -402,7 +402,7 @@ export default function EditProfilePage() {
                 {profile.socialLinks.map((link) => (
                   <div
                     key={link.id}
-                    className={`flex items-center justify-between gap-3 rounded-xl border p-3 transition ${
+                    className={`flex flex-col items-stretch justify-between gap-3 rounded-xl border p-3 transition sm:flex-row sm:items-center ${
                       editingLinkId === link.id
                         ? 'border-[#24372C] bg-[#FAF8F5] ring-2 ring-[#24372C]/10'
                         : link.active
@@ -430,7 +430,7 @@ export default function EditProfilePage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
                           link.active ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-[#F3F4F6] text-[#6B7280]'
@@ -550,7 +550,7 @@ export default function EditProfilePage() {
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                 {editingLinkId && (
                   <button
                     type="button"
@@ -576,7 +576,7 @@ export default function EditProfilePage() {
         </section>
 
         {/* Action Row: Cancel / Save changes at the bottom */}
-        <div className="flex items-center justify-end gap-3 pt-2">
+        <div className="grid grid-cols-2 gap-3 pt-2 sm:flex sm:items-center sm:justify-end">
           <Link
             to="/app/profile"
             className="h-10 px-5 rounded-xl border border-[#D8D2C8] text-xs font-bold text-[#657067] hover:text-[#24372C] hover:bg-[#E6E0D5]/50 flex items-center justify-center transition"

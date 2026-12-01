@@ -27,7 +27,7 @@ const RESERVED_USERNAMES = [
 ]
 
 const inputClass =
-  'h-11 [@media(min-width:768px)_and_(max-height:760px)]:h-10 w-full rounded-xl border border-[#DCE0DD] bg-white px-3.5 text-[14px] text-[#24372C] placeholder:text-[#24372C]/40 focus:border-[#24372C] focus:ring-2 focus:ring-[#24372C]/10 outline-none transition disabled:opacity-60'
+  'h-11 [@media(min-width:768px)_and_(max-height:760px)]:h-10 w-full rounded-xl border border-[#DCE0DD] bg-white px-3.5 text-[16px] md:text-[14px] text-[#24372C] placeholder:text-[#24372C]/40 focus:border-[#24372C] focus:ring-2 focus:ring-[#24372C]/10 outline-none transition disabled:opacity-60'
 
 const labelClass = 'flex flex-col gap-1 text-xs font-bold text-[#24372C]'
 
@@ -526,7 +526,7 @@ export default function RegisterPage() {
                       value={form.phone}
                       onChange={(e) => update('phone', e.target.value.replace(/\D/g, '').slice(0, 14))}
                       placeholder="Mobile number"
-                      className="h-full flex-1 bg-transparent px-3 text-[14px] text-[#24372C] placeholder:text-[#24372C]/40 outline-none"
+                      className="h-full min-w-0 flex-1 bg-transparent px-3 text-[16px] text-[#24372C] placeholder:text-[#24372C]/40 outline-none md:text-[14px]"
                     />
                   </div>
                   {fieldErrors.phone ? (
@@ -552,7 +552,7 @@ export default function RegisterPage() {
                       onChange={(e) => update('password', e.target.value)}
                       autoComplete="new-password"
                       placeholder="Min. 8 characters"
-                      className="h-full w-full bg-transparent px-3 text-[14px] text-[#24372C] placeholder:text-[#24372C]/40 outline-none"
+                      className="h-full min-w-0 w-full bg-transparent px-3 text-[16px] text-[#24372C] placeholder:text-[#24372C]/40 outline-none md:text-[14px]"
                     />
                     <button
                       type="button"
@@ -585,7 +585,7 @@ export default function RegisterPage() {
                       onChange={(e) => update('confirmPassword', e.target.value)}
                       autoComplete="new-password"
                       placeholder="Re-enter password"
-                      className="h-full w-full bg-transparent px-3 text-[14px] text-[#24372C] placeholder:text-[#24372C]/40 outline-none"
+                      className="h-full min-w-0 w-full bg-transparent px-3 text-[16px] text-[#24372C] placeholder:text-[#24372C]/40 outline-none md:text-[14px]"
                     />
                     <button
                       type="button"

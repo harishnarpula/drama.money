@@ -4,11 +4,13 @@ import { ArrowLeft, ChevronRight } from './Icons'
 
 const navClass = 'absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-[#172D25] text-white shadow-md ring-1 ring-white/60 enabled:hover:bg-[#355642] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-45'
 
-export default function PostImageCarousel({ images, className, onCoverLoad, eager = false }: {
+export default function PostImageCarousel({ images, className, onCoverLoad, eager = false, onRemove, matchHeightOnWide = false }: {
   images: PostResponse['images']
   className?: string
   onCoverLoad?: (image: HTMLImageElement) => void
   eager?: boolean
+  onRemove?: (index: number) => void
+  matchHeightOnWide?: boolean
 }) {
   const carouselRef = useRef<HTMLDivElement>(null)
   const [activeImage, setActiveImage] = useState(0)
@@ -22,10 +24,10 @@ export default function PostImageCarousel({ images, className, onCoverLoad, eage
   }
 
   return (
-    <figure className={className}>
-      <div className="relative">
+    <figure className={`${className ?? ''} ${matchHeightOnWide ? 'xl:flex xl:flex-col' : ''}`}>
+      <div className={`relative ${matchHeightOnWide ? 'xl:min-h-0 xl:flex-1' : ''}`}>
         <div ref={carouselRef} role="group" aria-label="Post images" tabIndex={images.length > 1 ? 0 : undefined}
-          className="relative flex aspect-[var(--post-image-ratio)] max-h-[var(--post-image-height)] w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden"
+          className={`relative flex aspect-[var(--post-image-ratio)] max-h-[var(--post-image-height)] w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden ${matchHeightOnWide ? 'xl:h-full xl:min-h-[260px] xl:max-h-none xl:aspect-auto' : ''}`}
           onScroll={(event) => {
             const { scrollLeft, clientWidth } = event.currentTarget
             if (clientWidth > 0) setActiveImage(Math.round(scrollLeft / clientWidth))
@@ -41,6 +43,16 @@ export default function PostImageCarousel({ images, className, onCoverLoad, eage
             <button type="button" aria-label="Previous image" className={`${navClass} left-2`} disabled={index === 0} onClick={() => moveImage(-1)}><ArrowLeft className="size-5" /></button>
             <button type="button" aria-label="Next image" className={`${navClass} right-2`} disabled={index === images.length - 1} onClick={() => moveImage(1)}><ChevronRight className="size-5" /></button>
           </>
+        )}
+        {onRemove && (
+          <button
+            type="button"
+            aria-label={`Remove image ${index + 1}`}
+            className="absolute right-3 top-3 z-20 grid size-10 place-items-center rounded-full bg-[#172D25]/90 text-xl leading-none text-white shadow-lg ring-1 ring-white/50 transition hover:scale-105 hover:bg-[#842B24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            onClick={() => onRemove(index)}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
         )}
       </div>
       {images.length > 1 && <figcaption className="border-t border-[#EAE7DF] bg-white p-2 text-center text-xs font-semibold" aria-live="polite">Image {index + 1} of {images.length}</figcaption>}
