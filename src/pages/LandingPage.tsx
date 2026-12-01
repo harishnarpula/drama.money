@@ -3,6 +3,7 @@ import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context'
 import { Brand } from '../components/AppShell'
+import SiteFooter from '../components/SiteFooter'
 import dramaIcon from '../assets/dramaIcon.png'
 
 const CinematicIntro = lazy(() => import('../components/CinematicIntro'))
@@ -1136,7 +1137,7 @@ export default function LandingPage() {
       </section>
 
       {/* ================= CTA + FOOTER ================= */}
-      <footer className="bg-[#FBFAF6] pt-14 sm:pt-20">
+      <section className="bg-[#FBFAF6] pt-14 sm:pt-20" aria-label="Get started">
         <div className={wrap}>
           <Reveal from="scale">
             <div className="relative grid overflow-hidden rounded-[2rem] bg-[#24372C] text-[#E6E0D5] md:grid-cols-[1.15fr_1fr]">
@@ -1161,15 +1162,9 @@ export default function LandingPage() {
             </div>
           </Reveal>
         </div>
-        <div className={wrap + ' mt-10 flex flex-col items-center gap-5 border-t border-[#24372C]/10 py-8 md:flex-row md:justify-between'}>
-          <Brand to="/" />
-          <nav aria-label="Footer navigation" className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-            {navLinks.map(([id, label]) => <a key={id} href={'#' + id} onClick={(e) => goToSection(e, id)} className="text-sm! font-medium! text-[#24372C]/65! transition-colors hover:text-[#24372C]!">{label}</a>)}
-            <Link to="/privacy" className="text-sm! font-medium! text-[#24372C]/65! transition-colors hover:text-[#24372C]!">Privacy</Link>
-          </nav>
-          <span className="text-xs text-[#24372C]/55">© 2026 Drama.Money · Jobs &amp; skills only</span>
-        </div>
-      </footer>
+        <div className="h-10" aria-hidden="true" />
+      </section>
+      <SiteFooter />
 
       {/* Back to top */}
       <button type="button" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' })} className={'fixed bottom-5 right-5 z-40 grid size-11 place-items-center rounded-full bg-[#24372C] text-[#E6E0D5]! shadow-[0_14px_30px_-12px_rgba(36,55,44,0.9)] transition-all duration-500 hover:-translate-y-1 ' + (scrolled ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-6 opacity-0')}>

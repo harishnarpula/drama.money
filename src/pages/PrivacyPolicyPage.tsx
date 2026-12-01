@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Brand } from '../components/AppShell'
+import SiteFooter from '../components/SiteFooter'
 
 const sections = [
   ['overview', 'Overview'],
@@ -161,12 +162,7 @@ export default function PrivacyPolicyPage() {
         </article>
       </div>
 
-      <footer className="border-t border-[#24372C]/10 bg-[#FBFAF6]">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-center sm:px-6 md:flex-row md:text-left">
-          <Brand to="/" />
-          <p className="text-sm text-[#24372C]/55">© 2026 Drama.Money · Privacy made understandable</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   )
 }
