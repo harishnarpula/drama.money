@@ -24,7 +24,7 @@ function ReviewLoading() {
     <div role="status" className="space-y-3">
       <span className="sr-only">Loading posts for review…</span>
       {[0, 150, 300].map((delay) => (
-        <div key={delay} aria-hidden="true" className="grid gap-4 rounded-2xl border border-[#D8D2C8] bg-white p-4 xl:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+        <div key={delay} aria-hidden="true" className="grid gap-4 rounded-2xl border border-[#D8D2C8] bg-white p-4 min-[900px]:grid-cols-[minmax(0,32%)_minmax(0,1fr)]">
           <div className="aspect-video rounded-xl bg-linear-to-br from-[#DCE7DA] via-[#F1F4ED] to-[#E9E4D9] motion-safe:animate-pulse" style={{ animationDelay: `${delay}ms` }} />
           <div className="grid content-center gap-3 motion-safe:animate-pulse" style={{ animationDelay: `${delay}ms` }}>
             <div className="h-5 w-20 rounded-full bg-[#E2EBE1]" />
@@ -136,7 +136,7 @@ function ReviewQueue({ filter, onFilterChange }: { filter: PostStatus | undefine
     <AdminPage eyebrow="MODERATION" title="Post Review" subtitle="Review image posts submitted by users.">
       <nav aria-label="Filter by moderation status" className="mb-4 flex flex-wrap gap-2">
         {filters.map(({ label, value }) => (
-          <button key={label} type="button" aria-pressed={filter === value} disabled={loading || !!reviewingId}
+          <button key={label} type="button" aria-pressed={filter === value} disabled={!!reviewingId}
             className={`${buttonClass} ${filter === value ? 'bg-[#24372C] text-white' : 'bg-white text-[#24372C] hover:bg-[#F1EEE7]'}`}
             onClick={() => {
               if (filter === value) return
@@ -174,20 +174,17 @@ function ReviewQueue({ filter, onFilterChange }: { filter: PostStatus | undefine
               mediaCount: post.images.length,
             })
             return (
-              <article key={post.id} className="mx-auto grid w-full max-w-[72rem] min-w-0 items-start gap-4 rounded-2xl border border-[#D8D2C8] bg-white p-3.5 xl:grid-cols-[minmax(260px,32%)_minmax(0,1fr)] xl:items-stretch">
-                <div className="min-w-0 xl:col-span-2">
+              <article key={post.id} className="mx-auto grid w-full max-w-[72rem] min-w-0 items-start gap-3 rounded-2xl border border-[#D8D2C8] bg-white p-2.5 min-[900px]:grid-cols-[minmax(220px,30%)_minmax(0,1fr)] min-[900px]:items-stretch">
+                <div className="min-w-0 min-[900px]:col-span-2">
                   <UploaderIdentity creator={post.creator} />
                 </div>
-                {images.length > 0 && <PostImageCarousel images={images} eager matchHeightOnWide className="h-full w-full self-stretch overflow-hidden rounded-xl border border-[#E7E2D9] bg-[#F4F2ED] [--post-image-height:260px] [--post-image-ratio:4/3]" />}
-                <div className="min-w-0 space-y-2.5 [overflow-wrap:anywhere]">
+                {images.length > 0 && <PostImageCarousel images={images} eager matchHeightOnWide className="w-full self-stretch overflow-hidden rounded-xl border border-[#E7E2D9] bg-[#F4F2ED] [--post-image-height:260px] [--post-image-ratio:4/3]" />}
+                <div className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-block rounded-full bg-[#EEF1EF] px-2.5 py-0.5 text-xs font-bold text-[#24372C]">{post.postStatus ? statusLabels[post.postStatus] : 'Status unavailable'}</span>
                   </div>
                   <h2 className="whitespace-pre-wrap text-sm font-semibold text-[#1C2820]">{post.caption || 'Untitled post'}</h2>
                   {post.hashtags && <p className="text-xs font-semibold text-[#355642]">{post.hashtags}</p>}
-                </div>
-
-                <div className="min-w-0 space-y-2.5 [overflow-wrap:anywhere] xl:col-span-2">
 
                   {/* AI Content Monitoring & Safety Card */}
                   <AiModerationCard
@@ -202,14 +199,14 @@ function ReviewQueue({ filter, onFilterChange }: { filter: PostStatus | undefine
 
                   {/* Prominent Action Bar at Bottom of Card */}
                   {rejectingId !== post.id && (
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#E3DFD5] bg-[#FAF8F5] p-2.5 shadow-2xs">
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E3DFD5] bg-[#FAF8F5] p-2 shadow-2xs">
                       <span className="text-xs font-medium text-[#526157]">Decision:</span>
                       <div className="flex flex-wrap items-center gap-2">
                         {post.postStatus !== 'APPROVED' && (
                           <button
                             type="button"
                             disabled={!!reviewingId}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                             onClick={() => void review(post.id, { status: 'APPROVED' })}
                           >
                             <span>✓</span>
@@ -220,7 +217,7 @@ function ReviewQueue({ filter, onFilterChange }: { filter: PostStatus | undefine
                           <button
                             type="button"
                             disabled={!!reviewingId}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-rose-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                             onClick={() => {
                               resetRejection()
                               setRejectingId(post.id)

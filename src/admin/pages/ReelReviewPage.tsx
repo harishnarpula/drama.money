@@ -116,7 +116,7 @@ function ReelReviewQueue({ filter, onFilterChange }: { filter: PostStatus | unde
     <AdminPage eyebrow="MODERATION" title="Reel Review" subtitle="Review video reels submitted by users.">
       <nav aria-label="Filter by moderation status" className="mb-4 flex flex-wrap gap-2">
         {filters.map(({ label, value }) => (
-          <button key={label} type="button" aria-pressed={filter === value} disabled={loading || !!reviewingId}
+          <button key={label} type="button" aria-pressed={filter === value} disabled={!!reviewingId}
             className={`${buttonClass} ${filter === value ? 'bg-[#24372C] text-white' : 'bg-white text-[#24372C] hover:bg-[#F1EEE7]'}`}
             onClick={() => {
               if (filter === value) return

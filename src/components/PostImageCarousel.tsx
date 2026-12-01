@@ -24,10 +24,10 @@ export default function PostImageCarousel({ images, className, onCoverLoad, eage
   }
 
   return (
-    <figure className={`${className ?? ''} ${matchHeightOnWide ? 'xl:flex xl:flex-col' : ''}`}>
-      <div className={`relative ${matchHeightOnWide ? 'xl:min-h-0 xl:flex-1' : ''}`}>
+    <figure className={`${className ?? ''} ${matchHeightOnWide ? 'min-[900px]:flex min-[900px]:flex-col' : ''}`}>
+      <div className={`relative ${matchHeightOnWide ? 'min-[900px]:min-h-0 min-[900px]:flex-1' : ''}`}>
         <div ref={carouselRef} role="group" aria-label="Post images" tabIndex={images.length > 1 ? 0 : undefined}
-          className={`relative flex aspect-[var(--post-image-ratio)] max-h-[var(--post-image-height)] w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden ${matchHeightOnWide ? 'xl:h-full xl:min-h-[260px] xl:max-h-none xl:aspect-auto' : ''}`}
+          className={`relative flex aspect-[var(--post-image-ratio)] max-h-[var(--post-image-height)] w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden ${matchHeightOnWide ? 'min-[900px]:h-full min-[900px]:min-h-[220px] min-[900px]:max-h-none min-[900px]:aspect-auto' : ''}`}
           onScroll={(event) => {
             const { scrollLeft, clientWidth } = event.currentTarget
             if (clientWidth > 0) setActiveImage(Math.round(scrollLeft / clientWidth))
