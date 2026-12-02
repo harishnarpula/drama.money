@@ -11,7 +11,7 @@ export function FollowButton({ creator, overlay = false }: { creator?: ContentCr
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const targetUserId = creator?.userId || (creator as any)?.id
+  const targetUserId = creator?.userId
   const currentUserId = user?.id || profile?.id
 
   useEffect(() => {
@@ -25,6 +25,7 @@ export function FollowButton({ creator, overlay = false }: { creator?: ContentCr
   }, [targetUserId])
 
   if (!creator || !targetUserId) return null
+  const targetId = targetUserId
 
   // If this post/reel is owned by the logged-in user, do not show any follow button:
   if (currentUserId && targetUserId === currentUserId) {
@@ -49,15 +50,15 @@ export function FollowButton({ creator, overlay = false }: { creator?: ContentCr
     setError('')
     try {
       if (isFollowing) {
-        await api.users.unfollow(targetUserId)
+        await api.users.unfollow(targetId)
         const nextStatus: FollowStatus | null = followsViewer ? 'FOLLOWED_BY' : null
-        setOverride({ userId: targetUserId, status: nextStatus })
-        window.dispatchEvent(new CustomEvent(FOLLOW_CHANGED_EVENT, { detail: { userId: targetUserId, status: nextStatus } }))
+        setOverride({ userId: targetId, status: nextStatus })
+        window.dispatchEvent(new CustomEvent(FOLLOW_CHANGED_EVENT, { detail: { userId: targetId, status: nextStatus } }))
       } else {
-        await api.users.follow(targetUserId)
+        await api.users.follow(targetId)
         const nextStatus: FollowStatus = 'FOLLOWING'
-        setOverride({ userId: targetUserId, status: nextStatus })
-        window.dispatchEvent(new CustomEvent(FOLLOW_CHANGED_EVENT, { detail: { userId: targetUserId, status: nextStatus } }))
+        setOverride({ userId: targetId, status: nextStatus })
+        window.dispatchEvent(new CustomEvent(FOLLOW_CHANGED_EVENT, { detail: { userId: targetId, status: nextStatus } }))
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not update follow status.')

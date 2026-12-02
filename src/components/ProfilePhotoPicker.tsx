@@ -2,7 +2,12 @@ import { useRef, useState } from 'react'
 import { useAuth } from '../auth/auth-context'
 import { CameraIcon } from './Icons'
 
-const photoTypes = ['image/jpeg', 'image/png', 'image/webp']
+const photoTypes = ['image/jpeg', 'image/png']
+const maxProfilePhotoBytes = 10 * 1024 * 1024
+
+function fileSizeMb(bytes: number) {
+  return (bytes / 1_000_000).toFixed(1)
+}
 
 export default function ProfilePhotoPicker({ compactOnMobile = false }: { compactOnMobile?: boolean }) {
   const { profile, uploadProfilePhoto } = useAuth()
@@ -17,8 +22,16 @@ export default function ProfilePhotoPicker({ compactOnMobile = false }: { compac
   async function upload(file: File) {
     if (uploading) return
     setSuccess('')
-    if (!photoTypes.includes(file.type) || file.size === 0 || file.size > 2_000_000) {
-      setError('Choose a JPG, PNG or WebP image up to 2 MB.')
+    if (!file.size) {
+      setError('The selected image is empty. Choose another JPG or PNG file.')
+      return
+    }
+    if (!photoTypes.includes(file.type)) {
+      setError('Unsupported file type. Profile photos must be JPG or PNG images.')
+      return
+    }
+    if (file.size > maxProfilePhotoBytes) {
+      setError(`This image is ${fileSizeMb(file.size)} MB. Profile photos must be 10 MB or smaller.`)
       return
     }
     setError('')

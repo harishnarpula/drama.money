@@ -10,12 +10,20 @@ const PROFILE_KEY = 'teambharat_demo_profile'
 const defaultProfile: UserProfile = {
   name: 'Drama.Money User',
   username: 'drama_creator',
-  phone: '9876543210',
-  town: 'Hyderabad',
-  college: 'Add your college',
-  bio: 'Learning and sharing skills in Telugu.',
-  skills: 'Career skills, Communication',
+  phone: '',
+  town: '',
+  college: '',
+  bio: '',
+  skills: '',
   photoUrl: '',
+}
+
+function sanitizeLocalProfile(profile: Partial<UserProfile>): Partial<UserProfile> {
+  const sanitized = { ...profile }
+  if (sanitized.college === 'Add your college') sanitized.college = ''
+  if (sanitized.bio === 'Learning and sharing skills in Telugu.') sanitized.bio = ''
+  if (sanitized.skills === 'Career skills' || sanitized.skills === 'Career skills, Communication') sanitized.skills = ''
+  return sanitized
 }
 
 function calculateAge(dob?: string): number | undefined {
@@ -39,11 +47,11 @@ function authUserToProfile(user: AuthUser, localOverrides?: Partial<UserProfile>
     username: user.username,
     email: user.email,
     phone: user.mobileNumber || localOverrides?.phone || defaultProfile.phone,
-    town: user.location || localOverrides?.town || defaultProfile.town,
+    town: user.location ?? localOverrides?.town ?? '',
     country: user.country || null,
-    college: localOverrides?.college || defaultProfile.college,
-    bio: user.bio || localOverrides?.bio || defaultProfile.bio,
-    skills: localOverrides?.skills || defaultProfile.skills,
+    college: localOverrides?.college ?? '',
+    bio: user.bio ?? localOverrides?.bio ?? '',
+    skills: localOverrides?.skills ?? '',
     photoUrl: user.profileUrl || defaultProfile.photoUrl,
     role: user.role,
     countryCode: user.countryCode,
@@ -64,7 +72,7 @@ function authUserToProfile(user: AuthUser, localOverrides?: Partial<UserProfile>
 function getStoredLocalProfile(): Partial<UserProfile> {
   try {
     const raw = sessionStorage.getItem(PROFILE_KEY) || localStorage.getItem(PROFILE_KEY)
-    return raw ? JSON.parse(raw) as Partial<UserProfile> : {}
+    return raw ? sanitizeLocalProfile(JSON.parse(raw) as Partial<UserProfile>) : {}
   } catch {
     return {}
   }
@@ -142,11 +150,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLocalProfile({})
     }
 
+    const handleContentDeleted = () => {
+      setSession((previous) => {
+        if (!previous) return previous
+        const nextUser = {
+          ...previous.user,
+          postsCount: Math.max(0, (previous.user.postsCount ?? 0) - 1),
+        }
+        updateStoredUser(nextUser)
+        return { ...previous, user: nextUser }
+      })
+    }
+
     window.addEventListener('teambharat:auth-refreshed', handleAuthRefreshed)
     window.addEventListener('teambharat:session-expired', handleSessionExpired)
+    window.addEventListener('teambharat:content-deleted', handleContentDeleted)
     return () => {
       window.removeEventListener('teambharat:auth-refreshed', handleAuthRefreshed)
       window.removeEventListener('teambharat:session-expired', handleSessionExpired)
+      window.removeEventListener('teambharat:content-deleted', handleContentDeleted)
     }
   }, [])
 

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Brand } from '../components/AppShell'
 import { ArrowLeft, ChevronRight } from '../components/Icons'
+import { api } from '../services/api'
 
 export default function ForgotPasswordPage() {
   const [identifier, setIdentifier] = useState('')
@@ -10,18 +11,23 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (identifier.trim().length < 3) {
-      setError('Enter the email, username or mobile number linked to your account.')
+    const email = identifier.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Enter the email address linked to your account.')
       return
     }
     setError('')
     setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
+    try {
+      await api.auth.forgotPassword(email)
       setSent(true)
-    }, 600)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not send the password reset email.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -48,7 +54,7 @@ export default function ForgotPasswordPage() {
           Reset your password
         </h1>
         <p className="mt-2 text-center text-xs sm:text-sm text-[#657067] leading-relaxed">
-          Enter the email address, username or mobile number linked to your account.
+          Enter the email address linked to your account.
         </p>
 
         {sent ? (
@@ -67,14 +73,16 @@ export default function ForgotPasswordPage() {
         ) : (
           <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-4">
             <label className="flex flex-col gap-1.5 text-xs font-bold text-[#24372C]">
-              <span>Email, username or mobile</span>
+              <span>Email address</span>
               <input
+                type="email"
                 value={identifier}
                 onChange={(event) => {
                   setIdentifier(event.target.value)
                   if (error) setError('')
                 }}
-                placeholder="you@example.com or mobile"
+                placeholder="you@example.com"
+                autoComplete="email"
                 className={`h-11 w-full rounded-xl border bg-white px-3.5 text-[14px] text-[#24372C] placeholder:text-[#24372C]/40 outline-none transition ${
                   error
                     ? 'border-[#DC2626] ring-2 ring-[#DC2626]/10'
@@ -90,7 +98,7 @@ export default function ForgotPasswordPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !identifier.trim()}
               style={{ color: '#F4F1EA', backgroundColor: '#24372C' }}
               className="h-11 w-full rounded-xl text-xs sm:text-sm font-bold shadow-md hover:bg-[#2F4739] transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >

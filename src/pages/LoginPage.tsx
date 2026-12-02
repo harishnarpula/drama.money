@@ -18,6 +18,8 @@ import { Toast } from '../components/Toast'
 */
 
 type LoginMode = 'password' | 'otp'
+// Keep alternate sign-in code available for a future release, but hide it for now.
+const alternateLoginEnabled = false
 
 const label = 'grid gap-[clamp(4px,0.8vh,8px)] text-[13px] font-semibold text-[#24372C]'
 const box = 'flex h-[clamp(40px,6vh,52px)] items-center overflow-hidden rounded-xl border border-[#24372C]/15 bg-white transition focus-within:border-[#24372C] focus-within:shadow-[0_0_0_4px_rgba(36,55,44,0.08)]'
@@ -252,7 +254,7 @@ export default function LoginPage() {
 
         {/* form */}
         <div className="mx-auto flex min-h-0 w-full max-w-[420px] flex-1 flex-col justify-center-safe py-[clamp(8px,2vh,24px)]">
-          {mode === 'otp' && (
+          {alternateLoginEnabled && mode === 'otp' && (
             <Rise show={ready}>
               <button type="button" onClick={switchMode} className="mb-[clamp(10px,2.2vh,22px)] inline-flex items-center gap-1.5 text-[13px]! font-semibold! text-[#657067]! transition hover:-translate-x-0.5 hover:text-[#24372C]!"><ArrowLeft className="size-4" />Back to password login</button>
             </Rise>
@@ -303,7 +305,7 @@ export default function LoginPage() {
             )}
           </Rise>
 
-          {mode === 'password' && (
+          {alternateLoginEnabled && mode === 'password' && (
             <Rise show={ready} delay={240}>
               <div className="my-[clamp(10px,2.2vh,22px)] flex items-center gap-3 text-[12px] text-[#24372C]/45 before:h-px before:flex-1 before:bg-[#24372C]/12 after:h-px after:flex-1 after:bg-[#24372C]/12"><span>or continue with</span></div>
               <div className="grid grid-cols-2 gap-3">
@@ -316,7 +318,6 @@ export default function LoginPage() {
 
           <Rise show={ready} delay={320}>
             <p className="mt-[clamp(10px,2vh,22px)] text-center text-[14px] text-[#24372C]/65">New to Drama.Money? <Link to="/register" className="font-semibold! text-[#24372C]! underline-offset-4 hover:underline">Create an account</Link></p>
-            <p className="mt-[clamp(4px,1vh,10px)] text-center text-[11px] text-[#24372C]/45">By continuing, you agree to the Terms and <Link to="/privacy" className="font-semibold! text-[#24372C]/65! underline underline-offset-2 hover:text-[#24372C]!">Privacy Policy</Link>.</p>
           </Rise>
         </div>
 

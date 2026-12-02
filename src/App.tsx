@@ -5,6 +5,8 @@ import { AuthProvider } from './auth/AuthContext'
 import { useAuth } from './auth/auth-context'
 import AppShell from './components/AppShell'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
+import UserProfilePage from './pages/UserProfilePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import EditProfilePage from './pages/EditProfilePage'
@@ -42,6 +44,7 @@ function AppRoutes() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/privacy" element={<Suspense fallback={<div className="grid min-h-dvh place-items-center bg-[#F8F6F1]" aria-label="Loading privacy policy"><img src={dramaIcon} alt="" className="h-[72px] w-auto motion-safe:animate-pulse" /></div>}><PrivacyPolicyPage /></Suspense>} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/admin/*" element={<Suspense fallback={<div className="grid min-h-dvh place-items-center bg-[#F8F6F1]"><img src={dramaIcon} alt="" className="h-[72px] w-auto motion-safe:animate-pulse" /></div>}><AdminApp /></Suspense>} />
       <Route path="/app" element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
         <Route index element={<HomePage />} />
@@ -52,6 +55,7 @@ function AppRoutes() {
         <Route path="creator" element={<CreatorDashboardPage />} />
         <Route path="earnings" element={<EarningsPage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="profile/:userId" element={<UserProfilePage />} />
         <Route path="profile/edit" element={<EditProfilePage />} />
       </Route>
       <Route path="*" element={<RootRedirect />} />

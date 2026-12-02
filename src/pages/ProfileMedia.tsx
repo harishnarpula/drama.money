@@ -195,7 +195,7 @@ export default function ProfileMedia({ userId, kind, skills }: { userId: string;
         renderItem={(reel, _update, _remove, open) => <ProfileReel reel={reel} onOpen={open} />}
         renderViewer={(reel, controls) => <ReelViewer reel={reel} skills={skills} {...controls} />} />}
       {visited.has('saved') && <MediaList key="saved" userId={userId} kind="saved" active={kind === 'saved'} list={(page) => api.users.getSavedContent(page, 20)}
-        renderItem={(item, _update, remove) => <ProfileSavedItem item={item as any} onRemove={remove} />} />}
+        renderItem={(item, _update, remove) => <ProfileSavedItem item={item} onRemove={remove} />} />}
     </>
   )
 }

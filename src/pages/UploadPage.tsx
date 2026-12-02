@@ -10,10 +10,12 @@ import { clearPageCache } from '../services/pageCache'
 
 // Brand palette: cream #E6E0D5, forest green #24372C
 const imageAccept = '.jpg,.jpeg,.png,image/jpeg,image/png'
-const maxImageBytes = 10_000_000
+const maxImageBytes = 10 * 1024 * 1024
 const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10]
 const jpegSignature = [255, 216, 255]
 const tiltBase = 'perspective(1400px) rotateX(0deg) rotateY(0deg)'
+const captionCharacterLimit = 2200
+const hashtagCharacterLimit = 1000
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24372C]'
 const btn3d =
@@ -22,17 +24,32 @@ const fieldClass =
   'w-full min-w-0 rounded-xl border border-[#24372C]/15 bg-[#E6E0D5]/30 px-3.5 py-3 text-sm font-normal text-[#24372C] shadow-[inset_0_1px_3px_rgba(36,55,44,.08)] placeholder:text-[#24372C]/50 transition focus:border-[#24372C] focus:outline-none focus:ring-2 focus:ring-[#24372C]/30 disabled:opacity-50 motion-reduce:transition-none'
 const errorBox = 'rounded-xl border border-l-4 border-[#24372C]/40 border-l-[#24372C] bg-[#24372C]/10 px-3 py-2.5 text-[13px] text-[#24372C]'
 
-async function validateImage(file: File) {
-  if (file.size > maxImageBytes) throw new Error('Each image must be 10 MB or smaller.')
+function CharacterCounter({ current, limit }: { current: number; limit: number }) {
+  const atLimit = current >= limit
+  return (
+    <span className="flex items-center justify-between gap-3 text-xs font-normal text-[#526157]">
+      <span>Maximum {limit.toLocaleString()} characters</span>
+      <span aria-live="polite" className={atLimit ? 'font-bold text-[#9C3028]' : ''}>
+        {current.toLocaleString()} / {limit.toLocaleString()} characters
+      </span>
+    </span>
+  )
+}
 
+async function validateImage(file: File) {
   const extension = /\.([^.]+)$/.exec(file.name)?.[1].toLowerCase()
   const isPng = extension === 'png'
   const isJpeg = extension === 'jpg' || extension === 'jpeg'
+  if (!file.size) throw new Error('The selected image file is empty.')
+  if (file.type.startsWith('video/') || ['mp4', 'mov', 'webm'].includes(extension ?? '')) {
+    throw new Error(`${extension?.toUpperCase() || 'Video'} is a video format. Switch to the Video tab to upload this file.`)
+  }
   const mimeType = isPng ? 'image/png' : 'image/jpeg'
   const signature = isPng ? pngSignature : jpegSignature
-  const formatError = 'Choose a JPEG (.jpg, .jpeg) or PNG (.png) image.'
+  const formatError = 'Unsupported image type. Post photos must be JPG, JPEG or PNG files.'
 
   if ((!isPng && !isJpeg) || (file.type && file.type !== mimeType)) throw new Error(formatError)
+  if (file.size > maxImageBytes) throw new Error(`This image is ${formatFileSize(file.size)}. Post images must be 10 MB or smaller.`)
   const header = new Uint8Array(await file.slice(0, signature.length).arrayBuffer())
   if (!signature.every((byte, index) => header[index] === byte)) throw new Error(formatError)
 
@@ -98,12 +115,12 @@ function ImagePostForm() {
       }))
       const uploaded: MediaUpload[] = []
       const errors: string[] = []
-      results.forEach((result, index) => {
+      results.forEach((result) => {
         if (result.status === 'fulfilled') {
           uploaded.push(result.value)
         } else {
           const message = result.reason instanceof Error ? result.reason.message : 'Upload failed.'
-          errors.push(`${files[index].name}: ${message}`)
+          errors.push(message)
         }
       })
       setImages((current) => [...current, ...uploaded])
@@ -117,6 +134,10 @@ function ImagePostForm() {
     event.preventDefault()
     const trimmedCaption = caption.trim()
     if (busy || !images.length || !user?.id || !trimmedCaption) return
+    if (trimmedCaption.length > captionCharacterLimit || hashtags.trim().length > hashtagCharacterLimit) {
+      setPublishError('Shorten the caption or hashtags to the character limit shown below the field.')
+      return
+    }
 
     setPublishError('')
     setIsPublishing(true)
@@ -241,11 +262,13 @@ function ImagePostForm() {
         <section className="flex min-w-0 flex-col gap-4 p-5 sm:p-6" aria-label="Post details">
           <label className="flex flex-col gap-1.5 text-base font-bold text-[#24372C]">
             Caption (required)
-            <textarea className={`${fieldClass} min-h-40 resize-y`} placeholder="Write a caption…" required value={caption} disabled={isPublishing} onChange={(event) => setCaption(event.target.value)} />
+            <textarea className={`${fieldClass} min-h-40 resize-y`} placeholder="Write a caption…" required maxLength={captionCharacterLimit} value={caption} disabled={isPublishing} onChange={(event) => setCaption(event.target.value)} />
+            <CharacterCounter current={caption.length} limit={captionCharacterLimit} />
           </label>
           <label className="flex flex-col gap-1.5 text-base font-bold text-[#24372C]">
             Hashtags
-            <input className={fieldClass} placeholder="#skills #careers" value={hashtags} disabled={isPublishing} onChange={(event) => setHashtags(event.target.value)} />
+            <input className={fieldClass} placeholder="#skills #careers" maxLength={hashtagCharacterLimit} value={hashtags} disabled={isPublishing} onChange={(event) => setHashtags(event.target.value)} />
+            <CharacterCounter current={hashtags.length} limit={hashtagCharacterLimit} />
           </label>
           {publishError && <p className={`m-0 ${errorBox}`} role="alert">{publishError}</p>}
           <div role="status" className="min-h-5 text-[13px] font-medium text-[#24372C]">
@@ -266,7 +289,7 @@ function ImagePostForm() {
   )
 }
 
-const maxReelBytes = 30_000_000
+const maxReelBytes = 30 * 1024 * 1024
 
 function formatFileSize(bytes: number) {
   if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1_000))} KB`
@@ -274,7 +297,7 @@ function formatFileSize(bytes: number) {
 }
 
 function reelFormat(file: File) {
-  return /\.mov$/i.test(file.name) ? 'MOV' : 'MP4'
+  return /\.webm$/i.test(file.name) ? 'WebM' : 'MP4'
 }
 
 function imageFormat(file: File) {
@@ -282,9 +305,10 @@ function imageFormat(file: File) {
 }
 
 function validateReelVideo(file: File) {
-  if (file.size > maxReelBytes) throw new Error('The video must be 30 MB or smaller.')
-  const mimeType = /\.mp4$/i.test(file.name) ? 'video/mp4' : /\.mov$/i.test(file.name) ? 'video/quicktime' : null
-  if (!file.size || !mimeType || (file.type && file.type !== mimeType)) throw new Error('Choose an MP4 or MOV video.')
+  const mimeType = /\.mp4$/i.test(file.name) ? 'video/mp4' : /\.webm$/i.test(file.name) ? 'video/webm' : null
+  if (!file.size) throw new Error('The selected video file is empty.')
+  if (!mimeType || (file.type && file.type !== mimeType)) throw new Error('Unsupported video type. Reels must be MP4 or WebM files.')
+  if (file.size > maxReelBytes) throw new Error(`This video is ${formatFileSize(file.size)}. Reel videos must be 30 MB or smaller.`)
   return file.type ? file : new File([file], file.name, { type: mimeType, lastModified: file.lastModified })
 }
 
@@ -381,6 +405,10 @@ function ReelUploadForm() {
   async function publishReel(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!user?.id || !video || !caption.trim() || stage || checkingCover) return
+    if (caption.trim().length > captionCharacterLimit || hashtags.trim().length > hashtagCharacterLimit) {
+      setError('Shorten the caption or hashtags to the character limit shown below the field.')
+      return
+    }
     setError('')
     setSuccess('')
     setStage('Getting your location…')
@@ -423,7 +451,7 @@ function ReelUploadForm() {
             <h2 id="reel-preview-heading" className="flex items-center gap-2 text-lg font-bold"><FilmReelIcon className="size-5" /> Reel preview</h2>
             {video && <button className={`${editButton} bg-white/10 hover:bg-white/20`} type="button" onClick={() => videoInput.current?.click()}>Replace video</button>}
           </div>
-          <input ref={videoInput} hidden type="file" accept=".mp4,.mov,video/mp4,video/quicktime" onChange={(event) => {
+          <input ref={videoInput} hidden type="file" accept=".mp4,.webm,video/mp4,video/webm" onChange={(event) => {
             const file = event.currentTarget.files?.[0]
             event.currentTarget.value = ''
             if (file) selectVideo(file)
@@ -449,7 +477,7 @@ function ReelUploadForm() {
             <button type="button" className="group flex min-h-68 w-full flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/30 bg-white/5 p-5 text-center transition hover:border-white/60 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8F6EF] sm:min-h-76" onClick={() => videoInput.current?.click()}>
               <ReelUploadAnimation />
               <span className="text-base font-semibold">Choose a video</span>
-              <span className="text-sm text-[#C6D6CC]">MP4 or MOV · Up to 30 MB</span>
+              <span className="text-sm text-[#C6D6CC]">MP4 or WebM · Up to 30 MB</span>
             </button>
           )}
           {video && <p className="mt-3 text-xs text-[#C6D6CC]">{cover ? 'Your thumbnail appears before playback.' : 'Add a thumbnail to choose what viewers see before playback.'}</p>}
@@ -480,13 +508,13 @@ function ReelUploadForm() {
               </button>
             )}
           </div>
-          <label className="grid gap-1.5 text-base font-bold">Caption (required)<textarea placeholder="Write a caption…" className={`${fieldClass} min-h-32 resize-y md:min-h-40`} required rows={4} maxLength={2200} value={caption} onChange={(event) => setCaption(event.target.value)} /></label>
-          <label className="grid gap-1.5 text-base font-bold">Hashtags<input placeholder="#skills #careers" className={fieldClass} maxLength={1000} value={hashtags} onChange={(event) => setHashtags(event.target.value)} /></label>
+          {error && <p role="alert" className={errorBox}>{error}</p>}
+          <label className="grid gap-1.5 text-base font-bold">Caption (required)<textarea placeholder="Write a caption…" className={`${fieldClass} min-h-32 resize-y md:min-h-40`} required rows={4} maxLength={captionCharacterLimit} value={caption} onChange={(event) => setCaption(event.target.value)} /><CharacterCounter current={caption.length} limit={captionCharacterLimit} /></label>
+          <label className="grid gap-1.5 text-base font-bold">Hashtags<input placeholder="#skills #careers" className={fieldClass} maxLength={hashtagCharacterLimit} value={hashtags} onChange={(event) => setHashtags(event.target.value)} /><CharacterCounter current={hashtags.length} limit={hashtagCharacterLimit} /></label>
           <button className={`mt-auto flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${btn3d} ${focusRing}`} type="submit" disabled={!video || !caption.trim() || !user?.id || checkingCover}>
             {stage && <span aria-hidden="true" className="size-4 rounded-full border-2 border-white/30 border-t-white motion-safe:animate-spin" />}
             {stage || 'Submit reel'}
           </button>
-          {error && <p role="alert" className={errorBox}>{error}</p>}
           <div role="status" className="text-sm empty:hidden">
             {stage && <span className="sr-only">{stage}</span>}
             {success && <>{success} <Link className="font-semibold underline" to="/app/profile?tab=reels">View your reels</Link></>}

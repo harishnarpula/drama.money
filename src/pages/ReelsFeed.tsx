@@ -165,6 +165,8 @@ function ReelItem({ reel, isActive, isMuted, toggleMute }: ReelItemProps) {
   const creatorName = reel.creator ? `${reel.creator.firstName || ''} ${reel.creator.lastName || ''}`.trim() : 'Creator'
   const username = reel.creator?.username || 'dramamoney'
   const avatarInitials = (creatorName || username).substring(0, 2).toUpperCase()
+  const creatorUserId = reel.creator?.userId || reel.userId
+  const creatorProfilePath = creatorUserId ? `/app/profile/${encodeURIComponent(creatorUserId)}` : undefined
 
   return (
     <article
@@ -230,6 +232,7 @@ function ReelItem({ reel, isActive, isMuted, toggleMute }: ReelItemProps) {
       {/* Creator Info & Caption (Bottom Left) */}
       <div className="absolute bottom-5 left-4 right-16 z-20 text-white drop-shadow">
         <div className="flex items-center gap-2.5">
+          {creatorProfilePath ? <Link to={creatorProfilePath} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" aria-label={`View @${username} profile`}>
           <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border border-white/60 bg-[#24372C] text-xs font-bold text-white shadow-sm">
             {reel.creator?.profileUrl ? (
               <img src={reel.creator.profileUrl} alt="" className="size-full object-cover" />
@@ -241,6 +244,7 @@ function ReelItem({ reel, isActive, isMuted, toggleMute }: ReelItemProps) {
             <h3 className="truncate text-sm font-bold leading-tight">{creatorName}</h3>
             <p className="truncate text-xs text-white/80">@{username}</p>
           </div>
+          </Link> : <div className="flex min-w-0 flex-1 items-center gap-2.5"><div className="grid size-10 shrink-0 place-items-center rounded-full border border-white/60 bg-[#24372C] text-xs font-bold text-white">{avatarInitials}</div><div className="min-w-0"><h3 className="truncate text-sm font-bold">{creatorName}</h3><p className="truncate text-xs text-white/80">@{username}</p></div></div>}
           <FollowButton creator={reel.creator || (reel.userId ? { userId: reel.userId, username: 'creator' } : null)} overlay />
         </div>
 

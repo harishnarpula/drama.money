@@ -26,8 +26,11 @@ export function FollowListModal({
     if (!isOpen || !userId) return
 
     let active = true
-    setLoading(true)
-    setError('')
+    void Promise.resolve().then(() => {
+      if (!active) return
+      setLoading(true)
+      setError('')
+    })
 
     const fetcher = isFollowers
       ? api.users.getFollowers(userId, 0, 50)

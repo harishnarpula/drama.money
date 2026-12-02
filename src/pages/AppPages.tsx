@@ -238,8 +238,10 @@ export function SearchPage() {
           const name = [creator.firstName, creator.lastName].filter(Boolean).join(' ') || creator.username
           const initials = name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()
           return <article key={creator.userId} className="flex items-center gap-3 rounded-xl border border-[#E2DED5] bg-white p-3.5 shadow-sm">
-            <Avatar initials={initials} src={creator.profileUrl || undefined} className="size-12" />
-            <div className="min-w-0 flex-1"><h2 className="truncate text-sm font-bold text-[#1E2A23]">{name}</h2><p className="truncate text-xs text-[#657067]">@{creator.username}</p></div>
+            <Link to={`/app/profile/${encodeURIComponent(creator.userId)}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24372C]">
+              <Avatar initials={initials} src={creator.profileUrl || undefined} className="size-12" />
+              <div className="min-w-0 flex-1"><h2 className="truncate text-sm font-bold text-[#1E2A23]">{name}</h2><p className="truncate text-xs text-[#657067]">@{creator.username}</p><span className="mt-1 block text-[11px] font-bold text-[#3F6550]">View profile</span></div>
+            </Link>
             <FollowButton creator={creator} />
           </article>
         })}
@@ -305,7 +307,8 @@ export function ProfilePage() {
   const initials = profile.name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join('') || 'DM'
   const uploadNotice = (location.state as { uploadNotice?: string } | null)?.uploadNotice
 
-  const profileUrl = typeof window !== 'undefined' ? `${window.location.origin}/app/profile` : 'https://drama.money/app/profile'
+  const profilePath = profile.id || user?.id ? `/app/profile/${encodeURIComponent(profile.id || user?.id || '')}` : '/app/profile'
+  const profileUrl = typeof window !== 'undefined' ? `${window.location.origin}${profilePath}` : `https://drama.money${profilePath}`
   const shareText = encodeURIComponent(`Check out ${profile.name}'s profile on Drama.Money: ${profileUrl}`)
   const shareMsg = encodeURIComponent(`Check out ${profile.name}'s profile on Drama.Money!`)
   const encodedUrl = encodeURIComponent(profileUrl)

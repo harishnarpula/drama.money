@@ -33,6 +33,8 @@ export interface ContentCreator {
   lastName?: string
   username: string
   profileUrl?: string | null
+  bio?: string | null
+  socialLinks?: Array<Pick<SocialLink, 'platform' | 'title' | 'url'>>
   followStatus?: FollowStatus | null
 }
 
@@ -828,6 +830,16 @@ export const api = {
     refreshToken: async (): Promise<AuthResponse> => {
       return await refreshAuthToken()
     },
+    forgotPassword: (email: string) =>
+      request<{ message: string }>('/api/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      }),
+    resetPassword: (body: { userId: string; token: string; newPassword: string }) =>
+      request<void>('/api/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
     logout: () => {
       clearStoredAuth()
     },
@@ -839,6 +851,10 @@ export const api = {
     },
     getProfile: (userId: string) =>
       request<ContentCreator>(`/api/users/view-profile/${encodeURIComponent(userId)}`, { auth: true }),
+    getProfilePosts: (userId: string, page = 0, size = 20) =>
+      request<MediaPage<PostResponse>>(`/api/users/view-profile/posts/${encodeURIComponent(userId)}?page=${page}&size=${size}`, { auth: true }),
+    getProfileReels: (userId: string, page = 0, size = 20) =>
+      request<MediaPage<ReelResponse>>(`/api/users/view-profile/reels/${encodeURIComponent(userId)}?page=${page}&size=${size}`, { auth: true }),
     follow: (userId: string) =>
       request<void>(`/api/users/${encodeURIComponent(userId)}/follow`, { method: 'PUT', auth: true }),
     unfollow: (userId: string) =>

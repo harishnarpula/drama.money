@@ -142,6 +142,7 @@ function ReelViewerContent({ reel, skills, index, count, previous, next, loading
     setError('')
     try {
       await api.reels.remove(reel.id)
+      window.dispatchEvent(new CustomEvent('teambharat:content-deleted', { detail: { contentType: 'REEL', contentId: reel.id } }))
       onDelete(reel.id)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not delete the reel.')

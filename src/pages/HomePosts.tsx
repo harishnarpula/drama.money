@@ -179,6 +179,8 @@ function HomePost({ post }: { post: PostResponse }) {
 
   const creatorInitials =
     (post.creator?.firstName ? post.creator.firstName[0] : post.creator?.username ? post.creator.username[0] : 'DM').toUpperCase()
+  const creatorUserId = post.creator?.userId || post.userId
+  const creatorProfilePath = creatorUserId ? `/app/profile/${encodeURIComponent(creatorUserId)}` : undefined
 
   const handleSave = () => {
     if (saving) return
@@ -199,7 +201,7 @@ function HomePost({ post }: { post: PostResponse }) {
     <article style={mediaRatioStyle(ratio)} className="overflow-hidden rounded-2xl border border-[#E4E1DA] bg-white shadow-sm [--post-image-height:min(72dvh,40rem)]">
       {/* Creator Top Bar */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-[#EAE7DF]">
-        <div className="flex items-center gap-2.5">
+        {creatorProfilePath ? <Link to={creatorProfilePath} className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24372C]" aria-label={`View @${post.creator?.username || 'user'} profile`}>
           <div className="grid size-8 place-items-center overflow-hidden rounded-full bg-[#24372C] text-xs font-bold text-white shadow-xs">
             {post.creator?.profileUrl ? (
               <img src={post.creator.profileUrl} alt="" className="size-full object-cover" />
@@ -208,7 +210,7 @@ function HomePost({ post }: { post: PostResponse }) {
             )}
           </div>
           <div className="min-w-0">
-            <span className="block truncate text-xs font-bold text-[#1E2A23] hover:underline cursor-pointer">
+            <span className="block truncate text-xs font-bold text-[#1E2A23] hover:underline">
               @{post.creator?.username || 'user'}
             </span>
             {post.creator?.firstName && (
@@ -217,7 +219,7 @@ function HomePost({ post }: { post: PostResponse }) {
               </span>
             )}
           </div>
-        </div>
+        </Link> : <div className="flex items-center gap-2.5"><div className="grid size-8 place-items-center overflow-hidden rounded-full bg-[#24372C] text-xs font-bold text-white shadow-xs">{creatorInitials}</div><span className="text-xs font-bold text-[#1E2A23]">@{post.creator?.username || 'user'}</span></div>}
         <FollowButton creator={post.creator || (post.userId ? { userId: post.userId, username: 'creator' } : null)} />
       </div>
 
@@ -280,7 +282,7 @@ function HomePost({ post }: { post: PostResponse }) {
         {post.caption && (
           <div>
             <p ref={captionRef} className="whitespace-pre-wrap text-[#1E2A23] text-xs leading-relaxed">
-              <strong className="font-extrabold mr-1.5">@{post.creator?.username || 'user'}</strong>
+              {creatorProfilePath ? <Link to={creatorProfilePath} className="mr-1.5 font-extrabold hover:underline">@{post.creator?.username || 'user'}</Link> : <strong className="mr-1.5 font-extrabold">@{post.creator?.username || 'user'}</strong>}
               {canExpandCaption && !captionExpanded ? `${post.caption.slice(0, previewLength).trimEnd()}…` : post.caption}
               {canExpandCaption && !captionExpanded && (
                 <button type="button" className="ml-1 whitespace-nowrap font-semibold text-[#355642] hover:text-[#17251D] hover:underline cursor-pointer" aria-expanded={false} onClick={() => setCaptionExpanded(true)}>

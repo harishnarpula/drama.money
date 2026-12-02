@@ -70,6 +70,7 @@ function PostDialog({ post, skills, onUpdate, onDelete, onClose, coverRatio, onC
     setError('')
     try {
       await api.posts.remove(post.id)
+      window.dispatchEvent(new CustomEvent('teambharat:content-deleted', { detail: { contentType: 'POST', contentId: post.id } }))
       onDelete(post.id)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not delete the post.')

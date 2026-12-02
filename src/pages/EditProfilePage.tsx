@@ -19,6 +19,27 @@ const PLATFORM_DEFAULT_NAMES: Record<SocialPlatform, string> = {
 }
 
 const editableFields = ['town', 'country', 'college', 'skills', 'bio', 'latitude', 'longitude'] as const
+const profileLimits = { town: 150, country: 100, college: 100, skills: 120, bio: 500 } as const
+
+function FieldCount({ value, limit }: { value: string; limit: number }) {
+  return <span className={`text-[11px] font-normal ${value.length >= limit ? 'font-bold text-[#DC2626]' : 'text-[#657067]'}`}>{value.length}/{limit}</span>
+}
+
+function prepareSocialLink(title: string, url: string, platform: SocialPlatform) {
+  const cleanTitle = title.trim() || PLATFORM_DEFAULT_NAMES[platform]
+  if (cleanTitle.length > 100) throw new Error('Social link title must be 100 characters or fewer.')
+  let formattedUrl = url.trim()
+  if (!formattedUrl) throw new Error('Please enter a link URL.')
+  if (!/^https?:\/\//i.test(formattedUrl)) formattedUrl = `https://${formattedUrl}`
+  if (formattedUrl.length > 2048) throw new Error('Social link URL must be 2,048 characters or fewer.')
+  try {
+    const parsed = new URL(formattedUrl)
+    if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) throw new Error()
+  } catch {
+    throw new Error('Enter a valid website URL, for example https://example.com.')
+  }
+  return { title: cleanTitle, url: formattedUrl }
+}
 
 export default function EditProfilePage() {
   const { profile, updateProfile, addSocialLink, updateSocialLink, toggleSocialLink } = useAuth()
@@ -104,15 +125,13 @@ export default function EditProfilePage() {
 
   const handleSaveSocialLink = async (e?: SyntheticEvent) => {
     if (e) e.preventDefault()
-    if (!linkUrl.trim()) {
-      setSocialError('Please enter a link URL.')
+    let prepared: ReturnType<typeof prepareSocialLink>
+    try {
+      prepared = prepareSocialLink(linkTitle, linkUrl, linkPlatform)
+    } catch (cause) {
+      setSocialError(cause instanceof Error ? cause.message : 'Enter a valid social link.')
       return
     }
-    let formattedUrl = linkUrl.trim()
-    if (!formattedUrl.toLowerCase().startsWith('http://') && !formattedUrl.toLowerCase().startsWith('https://')) {
-      formattedUrl = `https://${formattedUrl}`
-    }
-    const titleToSave = linkTitle.trim() || PLATFORM_DEFAULT_NAMES[linkPlatform]
     setSocialError('')
     setSocialSuccess('')
     setIsSavingLink(true)
@@ -121,8 +140,8 @@ export default function EditProfilePage() {
         if (updateSocialLink) {
           await updateSocialLink(editingLinkId, {
             platform: linkPlatform,
-            title: titleToSave,
-            url: formattedUrl,
+            title: prepared.title,
+            url: prepared.url,
           })
           setSocialSuccess('Social media link updated successfully!')
         }
@@ -130,8 +149,8 @@ export default function EditProfilePage() {
         if (addSocialLink) {
           await addSocialLink({
             platform: linkPlatform,
-            title: titleToSave,
-            url: formattedUrl,
+            title: prepared.title,
+            url: prepared.url,
           })
           setSocialSuccess('Social media link added successfully!')
         }
@@ -175,32 +194,41 @@ export default function EditProfilePage() {
     event.preventDefault()
     setError('')
     setSuccessMsg('')
+    const normalizedDraft = {
+      ...draft,
+      town: draft.town.trim(),
+      country: draft.country?.trim() || null,
+      college: draft.college.trim(),
+      skills: draft.skills.trim(),
+      bio: draft.bio.trim(),
+    }
+    const invalidField = (Object.keys(profileLimits) as Array<keyof typeof profileLimits>).find((field) => (normalizedDraft[field] || '').length > profileLimits[field])
+    if (invalidField) {
+      setError(`${invalidField[0].toUpperCase()}${invalidField.slice(1)} must be ${profileLimits[invalidField]} characters or fewer.`)
+      return
+    }
     setIsSaving(true)
     try {
       if (linkUrl.trim()) {
-        let formattedUrl = linkUrl.trim()
-        if (!formattedUrl.toLowerCase().startsWith('http://') && !formattedUrl.toLowerCase().startsWith('https://')) {
-          formattedUrl = `https://${formattedUrl}`
-        }
-        const titleToSave = linkTitle.trim() || PLATFORM_DEFAULT_NAMES[linkPlatform]
+        const prepared = prepareSocialLink(linkTitle, linkUrl, linkPlatform)
         if (editingLinkId && updateSocialLink) {
           await updateSocialLink(editingLinkId, {
             platform: linkPlatform,
-            title: titleToSave,
-            url: formattedUrl,
+            title: prepared.title,
+            url: prepared.url,
           })
         } else if (addSocialLink) {
           await addSocialLink({
             platform: linkPlatform,
-            title: titleToSave,
-            url: formattedUrl,
+            title: prepared.title,
+            url: prepared.url,
           })
         }
         setEditingLinkId(null)
         setLinkUrl('')
         setLinkTitle(PLATFORM_DEFAULT_NAMES[linkPlatform])
       }
-      await updateProfile(draft)
+      await updateProfile(normalizedDraft)
       setSuccessMsg('Profile updated successfully!')
       setTimeout(() => {
         navigate('/app/profile')
@@ -233,7 +261,7 @@ export default function EditProfilePage() {
           <ProfilePhotoPicker />
           <div className="min-w-0 flex-1 text-left">
             <h2 className="text-base font-bold text-[#24372C]">Profile photo</h2>
-            <p className="mt-1 text-sm text-[#657067]">Select your photo to upload a JPG, PNG or WebP image up to 2 MB.</p>
+            <p className="mt-1 text-sm text-[#657067]">Select a JPG or PNG image up to 10 MB.</p>
           </div>
         </section>
 
@@ -272,9 +300,9 @@ export default function EditProfilePage() {
           </label>
 
           <label className="flex flex-col gap-1.5 text-xs font-bold text-[#24372C]">
-            <span>Town / Location</span>
+            <span className="flex items-center justify-between"><span>Town / Location</span><FieldCount value={draft.town || ''} limit={profileLimits.town} /></span>
             <input
-              maxLength={150}
+              maxLength={profileLimits.town}
               value={draft.town || ''}
               onChange={(event) => setDraft({ ...draft, town: event.target.value })}
               placeholder="e.g. Hyderabad, Vijayawada"
@@ -283,9 +311,9 @@ export default function EditProfilePage() {
           </label>
 
           <label className="flex flex-col gap-1.5 text-xs font-bold text-[#24372C]">
-            <span>Country</span>
+            <span className="flex items-center justify-between"><span>Country</span><FieldCount value={draft.country || ''} limit={profileLimits.country} /></span>
             <input
-              maxLength={100}
+              maxLength={profileLimits.country}
               value={draft.country || ''}
               onChange={(event) => setDraft({ ...draft, country: event.target.value })}
               placeholder="e.g. INDIA"
@@ -351,9 +379,9 @@ export default function EditProfilePage() {
           </div>
 
           <label className="flex flex-col gap-1.5 text-xs font-bold text-[#24372C]">
-            <span>College / University</span>
+            <span className="flex items-center justify-between"><span>College / University</span><FieldCount value={draft.college || ''} limit={profileLimits.college} /></span>
             <input
-              maxLength={100}
+              maxLength={profileLimits.college}
               value={draft.college || ''}
               onChange={(event) => setDraft({ ...draft, college: event.target.value })}
               placeholder="Your college or university"
@@ -362,9 +390,9 @@ export default function EditProfilePage() {
           </label>
 
           <label className="flex flex-col gap-1.5 text-xs font-bold text-[#24372C]">
-            <span>Skills</span>
+            <span className="flex items-center justify-between"><span>Skills</span><FieldCount value={draft.skills || ''} limit={profileLimits.skills} /></span>
             <input
-              maxLength={120}
+              maxLength={profileLimits.skills}
               value={draft.skills || ''}
               onChange={(event) => setDraft({ ...draft, skills: event.target.value })}
               placeholder="e.g. Java, Communication, Banking exams, Web design"
@@ -375,10 +403,10 @@ export default function EditProfilePage() {
           <label className="sm:col-span-2 flex flex-col gap-1.5 text-xs font-bold text-[#24372C]">
             <div className="flex items-center justify-between">
               <span>Bio (saved to server)</span>
-              <span className="text-[11px] font-normal text-[#657067]">{(draft.bio || '').length}/500</span>
+              <FieldCount value={draft.bio || ''} limit={profileLimits.bio} />
             </div>
             <textarea
-              maxLength={500}
+              maxLength={profileLimits.bio}
               rows={4}
               value={draft.bio || ''}
               onChange={(event) => setDraft({ ...draft, bio: event.target.value })}
@@ -541,7 +569,8 @@ export default function EditProfilePage() {
                 <label className="flex flex-col gap-1 text-[11px] font-bold text-[#24372C]">
                   <span>URL</span>
                   <input
-                    type="text"
+                    type="url"
+                    maxLength={2048}
                     value={linkUrl}
                     onChange={(e) => setLinkUrl(e.target.value)}
                     placeholder="https://..."

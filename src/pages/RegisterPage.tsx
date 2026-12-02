@@ -153,8 +153,8 @@ export default function RegisterPage() {
 
     const cleanPhone = form.phone.replace(/\D/g, '')
     const countryCode = form.countryCode.trim()
-    if (!/^\+[1-9]\d{0,3}$/.test(countryCode)) {
-      errs.phone = 'Use a valid country code: + followed by 1–4 digits, for example +91.'
+    if (!/^\+[1-9]\d{0,2}$/.test(countryCode)) {
+      errs.phone = 'Use a valid country code: + followed by 1–3 digits, for example +91.'
     } else if (!cleanPhone) {
       errs.phone = 'Mobile number is required.'
     } else if (!/^\d{6,14}$/.test(cleanPhone)) {
@@ -258,10 +258,10 @@ export default function RegisterPage() {
         name: `${firstName} ${lastName}`.trim(),
         username: cleanUsername,
         phone: cleanPhone,
-        town: form.town || 'Hyderabad',
-        college: form.college || 'Add your college',
-        bio: form.bio || 'Learning and sharing skills in Telugu.',
-        skills: form.skills || 'Career skills',
+        town: form.town.trim(),
+        college: form.college.trim(),
+        bio: form.bio.trim(),
+        skills: form.skills.trim(),
       })
 
       // Automatically log in to establish a LOGIN_SUCCESS session for protected APIs
@@ -499,10 +499,11 @@ export default function RegisterPage() {
                       list="country-codes"
                       value={form.countryCode}
                       onChange={(e) => {
-                        const digits = e.target.value.replace(/\D/g, '').slice(0, 4)
+                        const digits = e.target.value.replace(/\D/g, '').slice(0, 3)
                         update('countryCode', digits ? `+${digits}` : '')
                       }}
                       placeholder="+91"
+                      maxLength={4}
                       className="h-full w-16 shrink-0 border-r border-[#DCE0DD] bg-[#F4F1EA] text-center text-xs sm:text-sm font-bold text-[#24372C] outline-none"
                       title="Country code (type or select)"
                     />
