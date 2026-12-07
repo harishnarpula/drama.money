@@ -140,34 +140,35 @@ export function createCinematicIntroScene(host: HTMLElement): IntroController | 
   renderer.setPixelRatio(profile.pixelRatio)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.12
+  renderer.toneMappingExposure = 1.02
   renderer.shadowMap.enabled = false
   renderer.domElement.className = 'block size-full'
   renderer.domElement.setAttribute('aria-hidden', 'true')
   host.appendChild(renderer.domElement)
 
   const scene = new THREE.Scene()
-  const darkBg = new THREE.Color(0x060d09)
-  const warmMidBg = new THREE.Color(0x13241b)
-  const creamBg = new THREE.Color(0xfbfaf6)
-  scene.background = darkBg.clone()
+  const daylightBg = new THREE.Color(0xf7f3ea)
+  const blushBg = new THREE.Color(0xf6e7df)
+  const skyBg = new THREE.Color(0xe7f0ef)
+  const creamBg = new THREE.Color(0xfffcf5)
+  scene.background = daylightBg.clone()
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 80)
   camera.position.set(0, 0.1, 8.4)
 
   // Fast 3-point studio lighting (zero shadow-map pass overhead)
-  const hemi = new THREE.HemisphereLight(0xf8f5ec, 0x16291e, 1.75)
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x9aaea1, 2.25)
   scene.add(hemi)
 
-  const keyLight = new THREE.DirectionalLight(0xfff8ec, 2.8)
+  const keyLight = new THREE.DirectionalLight(0xfff8ec, 2.25)
   keyLight.position.set(4.5, 6.5, 7)
   scene.add(keyLight)
 
-  const emeraldRim = new THREE.PointLight(0x6ee7b7, 22, 18)
+  const emeraldRim = new THREE.PointLight(0x78b99a, 14, 18)
   emeraldRim.position.set(-4.2, 2.0, 2.8)
   scene.add(emeraldRim)
 
-  const warmRim = new THREE.PointLight(0xf5d07a, 16, 18)
+  const warmRim = new THREE.PointLight(0xf29b82, 13, 18)
   warmRim.position.set(4.2, -1.2, 3.0)
   scene.add(warmRim)
 
@@ -199,7 +200,7 @@ export function createCinematicIntroScene(host: HTMLElement): IntroController | 
   })
   bodyGeo.center()
   const titaniumMat = new THREE.MeshStandardMaterial({
-    color: 0x1d3026,
+    color: 0x29483a,
     metalness: 0.72,
     roughness: 0.26,
   })
@@ -311,9 +312,9 @@ export function createCinematicIntroScene(host: HTMLElement): IntroController | 
   const studioHalo = new THREE.Mesh(
     new THREE.TorusGeometry(2.35, 0.032, 12, 64),
     new THREE.MeshStandardMaterial({
-      color: 0xb9cdbe,
-      emissive: 0x3e6e54,
-      emissiveIntensity: 0.75,
+      color: 0xd86f57,
+      emissive: 0xf4a08a,
+      emissiveIntensity: 0.35,
       roughness: 0.2,
       metalness: 0.55,
       transparent: true,
@@ -390,14 +391,15 @@ export function createCinematicIntroScene(host: HTMLElement): IntroController | 
   // 4. SCENE 4: BRANDING ORBITAL EMBLEM
   // ==============================================================
   const brandGroup = new THREE.Group()
+  brandGroup.position.set(0, 0, -1.25)
   world.add(brandGroup)
 
   const outerBrandRing = new THREE.Mesh(
     new THREE.TorusGeometry(2.55, 0.028, 12, 84),
     new THREE.MeshStandardMaterial({
-      color: 0xe6e0d5,
-      emissive: 0x3e6e54,
-      emissiveIntensity: 0.5,
+      color: 0xd86f57,
+      emissive: 0xf1a18d,
+      emissiveIntensity: 0.24,
       metalness: 0.6,
       roughness: 0.22,
       transparent: true,
@@ -407,7 +409,7 @@ export function createCinematicIntroScene(host: HTMLElement): IntroController | 
   const innerBrandRing = new THREE.Mesh(
     new THREE.TorusGeometry(1.95, 0.018, 10, 72),
     new THREE.MeshStandardMaterial({
-      color: 0x8fa894,
+      color: 0x5f806d,
       metalness: 0.65,
       roughness: 0.24,
       transparent: true,
@@ -421,7 +423,7 @@ export function createCinematicIntroScene(host: HTMLElement): IntroController | 
   // ==============================================================
   const pCount = profile.particleCount
   const particleGeo = new THREE.IcosahedronGeometry(0.038, 0)
-  const particleMat = new THREE.MeshBasicMaterial({ color: 0xb9cdbe, transparent: true, opacity: 0.72 })
+  const particleMat = new THREE.MeshBasicMaterial({ color: 0x6f8f7c, transparent: true, opacity: 0.32 })
   const particles = new THREE.InstancedMesh(particleGeo, particleMat, pCount)
   const pDummy = new THREE.Object3D()
   const particleSeeds = Array.from({ length: pCount }, (_, i) => ({
@@ -449,6 +451,8 @@ export function createCinematicIntroScene(host: HTMLElement): IntroController | 
   const renderAt = (elapsedSeconds: number) => {
     const t = Math.max(0, Math.min(INTRO_TOTAL_SECONDS, elapsedSeconds))
     const portraitCompensation = currentAspect < 1 ? Math.min(1.85, 0.94 / Math.max(currentAspect, 0.46)) : 1
+    const desktopVisualOffset = currentAspect >= 1.25 ? 1.55 : 0
+    world.position.x = desktopVisualOffset
 
     // S1: 0-2.8 | S2: 2.8-5.6 | S3: 5.6-8.4 | S4: 8.4-10.8 | S5: 10.8-12.0
     const s2Weight = smoothstep(2.55, 3.15, t) * (1 - smoothstep(5.35, 5.9, t))
@@ -457,7 +461,7 @@ export function createCinematicIntroScene(host: HTMLElement): IntroController | 
     const s5Progress = smoothstep(10.8, 12.0, t)
 
     // Switch screen textures cleanly without re-rendering full canvases
-    if (t < 2.8) {
+    if (t < 2.8 || t >= 8.4) {
       if (activeScreenMode !== 'reels') {
         activeScreenMode = 'reels'
         screenMat.map = reelsTex
@@ -468,10 +472,14 @@ export function createCinematicIntroScene(host: HTMLElement): IntroController | 
       recDotMesh.visible = false
       counterOverlayMesh.visible = false
 
-      // Smooth GPU UV vertical scroll through 3 slides (offset.y: 2/3 -> 1/3 -> 0)
-      const p = clamp01((t - 0.35) / 2.2)
-      const scrollEase = easeInOutCubic(p)
-      reelsTex.offset.y = lerp(2 / 3, 0, scrollEase)
+      if (t < 2.8) {
+        // Smooth GPU UV vertical scroll through 3 slides (offset.y: 2/3 -> 1/3 -> 0)
+        const p = clamp01((t - 0.35) / 2.2)
+        const scrollEase = easeInOutCubic(p)
+        reelsTex.offset.y = lerp(2 / 3, 0, scrollEase)
+      } else {
+        reelsTex.offset.y = 0
+      }
     } else if (t < 5.6) {
       if (activeScreenMode !== 'creator') {
         activeScreenMode = 'creator'
@@ -502,8 +510,12 @@ export function createCinematicIntroScene(host: HTMLElement): IntroController | 
       earningsCounter.updateAmount(Math.round(1240 * amtProgress))
     }
 
-    // Background color transition
-    const bgColor = darkBg.clone().lerp(warmMidBg, s3Weight * 0.45 + s4Weight * 0.35).lerp(creamBg, s5Progress)
+    // Each chapter gets a subtle daylight tint, keeping the story bright and easy to scan.
+    const bgColor = daylightBg
+      .clone()
+      .lerp(blushBg, smoothstep(2.55, 3.15, t))
+      .lerp(skyBg, smoothstep(5.35, 5.9, t))
+      .lerp(creamBg, smoothstep(8.15, 8.8, t))
     scene.background = bgColor
 
     // Camera choreography
@@ -535,7 +547,7 @@ export function createCinematicIntroScene(host: HTMLElement): IntroController | 
       const p = easeInOutCubic((t - 10.8) / 1.2)
       camX = 0
       camY = lerp(0, 0.12, p)
-      camZ = lerp(9.2, 4.2, p)
+      camZ = lerp(9.2, 8.6, p)
     }
 
     camera.position.set(camX, camY, camZ * portraitCompensation)
@@ -570,16 +582,15 @@ export function createCinematicIntroScene(host: HTMLElement): IntroController | 
       phoneGroup.rotation.set(-0.04, lerp(0.2, -0.14, easeInOutCubic((t - 5.6) / 2.8)), -0.03)
       phoneGroup.scale.setScalar(lerp(0.96, 1.05, p))
     } else {
-      const p = easeInOutCubic((t - 8.4) / 1.8)
-      phoneGroup.position.set(0, lerp(0, -0.45, p), lerp(0.42, -3.5, p))
-      phoneGroup.rotation.set(lerp(-0.04, -0.35, p), lerp(-0.14, 0, p), 0)
-      const scaleDown = Math.max(0.001, lerp(1.05, 0.45, p) * (1 - s5Progress * 0.65))
-      phoneGroup.scale.setScalar(scaleDown)
-      phoneGroup.visible = s5Progress < 0.78
+      const p = easeOutCubic((t - 8.4) / 1.25)
+      phoneGroup.position.set(0, lerp(0, 0.03, p) + Math.sin(t * 1.25) * 0.025, lerp(0.42, 0.18, p))
+      phoneGroup.rotation.set(lerp(-0.04, 0.025, p), lerp(-0.14, 0.13, p), lerp(-0.03, -0.02, p))
+      phoneGroup.scale.setScalar(lerp(1.05, 1.08, p))
+      phoneGroup.visible = true
     }
 
     groundShadow.visible = phoneGroup.visible
-    ;(groundShadow.material as THREE.MeshBasicMaterial).opacity = phoneGroup.visible ? 1 - s5Progress : 0
+    ;(groundShadow.material as THREE.MeshBasicMaterial).opacity = phoneGroup.visible ? 0.72 : 0
 
     // Scene 2: Studio ring, thumbnails, and engagement badges
     studioGroup.visible = s2Weight > 0.01
@@ -633,14 +644,13 @@ export function createCinematicIntroScene(host: HTMLElement): IntroController | 
     // Scene 4 & 5: Brand Orbital Emblem expansion
     brandGroup.visible = s4Weight > 0.01
     if (brandGroup.visible) {
-      const expand = 1 + s5Progress * 1.65
-      brandGroup.scale.setScalar(lerp(0.65, 1.05, easeOutCubic(s4Weight)) * expand)
+      brandGroup.scale.setScalar(lerp(0.68, 0.92, easeOutCubic(s4Weight)))
       outerBrandRing.rotation.x = 0.55 + Math.sin(t * 0.9) * 0.08
       outerBrandRing.rotation.y = t * 0.28
       innerBrandRing.rotation.x = -0.45
       innerBrandRing.rotation.z = -t * 0.38
-      ;(outerBrandRing.material as THREE.MeshStandardMaterial).opacity = s4Weight * (1 - s5Progress) * 0.8
-      ;(innerBrandRing.material as THREE.MeshStandardMaterial).opacity = s4Weight * (1 - s5Progress) * 0.7
+      ;(outerBrandRing.material as THREE.MeshStandardMaterial).opacity = s4Weight * 0.2
+      ;(innerBrandRing.material as THREE.MeshStandardMaterial).opacity = s4Weight * 0.13
     }
 
     // Bokeh particles

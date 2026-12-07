@@ -12,6 +12,7 @@ interface SceneMeta {
   eyebrow: string
   headline: string
   subline: string
+  note: string
 }
 
 const SCENES: SceneMeta[] = [
@@ -19,37 +20,41 @@ const SCENES: SceneMeta[] = [
     id: 1,
     start: 0,
     end: 2.8,
-    label: 'Reels',
-    eyebrow: '01 · SOCIAL REELS EXPERIENCE',
-    headline: 'Watch. Scroll. Discover.',
-    subline: 'Short-form Telugu reels on jobs, interviews, exams & everyday career skills.',
+    label: 'Watch',
+    eyebrow: 'STEP 1 OF 3',
+    headline: 'Learn something useful.',
+    subline: 'Watch short Telugu videos about jobs, interviews, exams and practical skills.',
+    note: 'Made for quick, focused learning',
   },
   {
     id: 2,
     start: 2.8,
     end: 5.6,
-    label: 'Create',
-    eyebrow: '02 · CONTENT CREATION',
-    headline: 'Create content. Upload reels.',
-    subline: 'Record what you know, publish in seconds, and grow with real community engagement.',
+    label: 'Share',
+    eyebrow: 'STEP 2 OF 3',
+    headline: 'Share what you know.',
+    subline: 'Record a clear tip, upload it in minutes and help another learner move forward.',
+    note: 'Simple upload and transparent review',
   },
   {
     id: 3,
     start: 5.6,
     end: 8.4,
     label: 'Earn',
-    eyebrow: '03 · CREATOR OPPORTUNITY',
-    headline: 'Get rewarded for eligible reels.',
-    subline: 'Approved videos and genuine viewer engagement unlock creator earnings via UPI.',
+    eyebrow: 'STEP 3 OF 3',
+    headline: 'Grow with your content.',
+    subline: 'Useful videos that pass review can unlock creator rewards and genuine engagement.',
+    note: 'Eligibility and review rules always apply',
   },
   {
     id: 4,
     start: 8.4,
     end: 10.8,
-    label: 'Brand',
-    eyebrow: '04 · DRAMA MONEY',
-    headline: 'Create. Upload. Earn.',
-    subline: 'Your Content. Your Creativity. Your Opportunity.',
+    label: 'Start',
+    eyebrow: 'YOUR FEED, WITH A PURPOSE',
+    headline: 'Turn every scroll into progress.',
+    subline: 'Discover useful Telugu reels, follow creators you trust and share skills of your own.',
+    note: 'Jobs · Skills · Real creators',
   },
   {
     id: 5,
@@ -59,6 +64,7 @@ const SCENES: SceneMeta[] = [
     eyebrow: '',
     headline: '',
     subline: '',
+    note: '',
   },
 ]
 
@@ -83,7 +89,6 @@ export default function CinematicIntro({ onRevealSite, onFinish }: CinematicIntr
   const [sceneIdx, setSceneIdx] = useState(0)
   const [paused, setPaused] = useState(false)
   const [exiting, setExiting] = useState(false)
-  const [qualityLabel, setQualityLabel] = useState('Adaptive 3D')
   const [webglReady, setWebglReady] = useState(true)
 
   const updateProgressBars = useCallback((t: number) => {
@@ -141,8 +146,6 @@ export default function CinematicIntro({ onRevealSite, onFinish }: CinematicIntr
     }
 
     controllerRef.current = controller
-    setQualityLabel(controller.profile.label)
-
     const handleResize = () => {
       const rect = host.getBoundingClientRect()
       controller.resize(rect.width, rect.height)
@@ -219,47 +222,47 @@ export default function CinematicIntro({ onRevealSite, onFinish }: CinematicIntr
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Drama Money 3D Interactive Introduction"
+      aria-label="A short introduction to Drama Money"
       style={{ opacity: exiting ? 0 : isScene5 ? 0.15 : 1 }}
-      className="fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bg-[#060D09] text-[#F4F1EA] transition-opacity duration-400 ease-out select-none"
+      className="fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bg-[#F7F3EA] text-[#22352B] transition-opacity duration-400 ease-out select-none"
     >
       {/* 3D WebGL Canvas Stage */}
       <div ref={stageRef} className="absolute inset-0 size-full" />
 
+      {/* Soft daylight layers keep the canvas dimensional without making it feel like a dark trailer. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(255,252,245,0.88)_0%,rgba(255,252,245,0.28)_44%,transparent_68%)] max-sm:bg-[linear-gradient(180deg,rgba(255,252,245,0.16)_0%,transparent_48%,rgba(255,252,245,0.9)_76%)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-1/3 size-72 rounded-full bg-[#F4B9A9]/20 blur-3xl" />
+
       {/* Fallback when WebGL is unavailable */}
       {!webglReady && (
-        <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_center,#1C3326_0%,#060D09_75%)] p-6 text-center">
+        <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_center,#FFFDF8_0%,#EDE4D7_78%)] p-6 text-center">
           <div className="max-w-md space-y-5">
             <div className="mx-auto inline-flex rounded-3xl bg-[#FBFAF6] px-6 py-4 shadow-2xl">
               <img src={dramaLogo} alt="Drama Money" className="h-10 w-auto object-contain" />
             </div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-              Create. Upload. Earn.
+            <h1 className="text-3xl font-extrabold tracking-tight text-[#22352B] sm:text-4xl">
+              Watch. Share. Grow.
             </h1>
-            <p className="text-sm text-[#B9CDBE]">
-              Your Content. Your Creativity. Your Opportunity.
+            <p className="text-sm text-[#586B61]">
+              Useful Telugu videos for learning and creating.
             </p>
           </div>
         </div>
       )}
 
-      {/* Top Cinema Header */}
+      {/* Quiet product header */}
       <header className="relative z-20 flex items-center justify-between gap-3 px-4 pt-4 sm:px-8 sm:pt-6">
         <div className="flex items-center gap-2.5">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#0A130E]/85 px-3 py-1.5">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#24372C]/10 bg-white/80 px-3 py-1.5 shadow-[0_10px_30px_rgba(48,55,46,0.08)] backdrop-blur-xl">
             <img src={dramaIcon} alt="" className="size-5 rounded-md object-contain" />
-            <span className="text-xs font-bold tracking-wide text-[#F4F1EA]">DRAMA MONEY</span>
-          </span>
-          <span className="hidden items-center gap-1.5 rounded-full border border-emerald-400/25 bg-[#091F14]/85 px-2.5 py-1 text-[10px] font-semibold tracking-wider text-emerald-200 sm:inline-flex">
-            <span className="size-1.5 rounded-full bg-emerald-400" />
-            {qualityLabel}
+            <span className="text-xs font-bold tracking-wide text-[#24372C]">DRAMA MONEY</span>
           </span>
         </div>
 
         <button
           type="button"
           onClick={finishIntro}
-          className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-[#122018]/90 px-4 py-2 text-xs font-bold tracking-wide text-white transition hover:border-white/50 hover:bg-[#1E3528] active:scale-95"
+          className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#24372C]/12 bg-white/80 px-4 py-2 text-xs font-bold tracking-wide text-[#24372C] shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white active:scale-95"
         >
           <span>Skip Intro</span>
           <svg
@@ -277,66 +280,66 @@ export default function CinematicIntro({ onRevealSite, onFinish }: CinematicIntr
         </button>
       </header>
 
-      {/* Center / Edge Kinetic Story Typography */}
-      <div className="pointer-events-none relative z-10 flex flex-1 items-end justify-center px-5 pb-4 sm:items-center sm:justify-start sm:px-10 lg:px-16">
+      {/* One reading path: message on the left, the matching 3D demonstration on the right. */}
+      <div className="pointer-events-none relative z-10 flex flex-1 items-end justify-center px-5 pb-5 sm:items-center sm:justify-start sm:px-10 lg:px-16">
         {showSideCopy && (
           <div
             key={activeScene.id}
-            className="max-w-xs rounded-2xl border border-white/15 bg-[#0A140F]/88 p-4 text-center shadow-2xl sm:max-w-sm sm:rounded-3xl sm:p-6 sm:text-left"
+            className="max-w-sm rounded-[1.75rem] border border-[#24372C]/10 bg-[#FFFDF8]/88 p-5 text-center shadow-[0_24px_70px_rgba(67,63,49,0.13)] backdrop-blur-xl sm:max-w-md sm:p-7 sm:text-left"
           >
-            <p className="text-[10px] font-bold tracking-[0.2em] text-[#B9CDBE]">
-              {activeScene.eyebrow}
-            </p>
-            <h2 className="mt-1.5 text-xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">
+            <div className="flex items-center justify-center gap-3 sm:justify-start">
+              <span className="grid size-9 place-items-center rounded-full bg-[#E98E76] text-sm font-black text-white shadow-[0_8px_20px_rgba(205,102,78,0.24)]">{activeScene.id}</span>
+              <p className="text-[10px] font-bold tracking-[0.2em] text-[#6B7D72]">{activeScene.eyebrow}</p>
+            </div>
+            <h2 className="mt-4 text-2xl font-extrabold leading-tight tracking-tight text-[#22352B] sm:text-4xl">
               {activeScene.headline}
             </h2>
-            <p className="mt-2 text-xs leading-relaxed text-[#E6E0D5]/85 sm:text-sm">
+            <p className="mt-3 text-sm leading-relaxed text-[#586B61] sm:text-base">
               {activeScene.subline}
             </p>
-            {sceneIdx === 2 && (
-              <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-200">
-                Subject to content approval · No guaranteed payouts
-              </p>
-            )}
+            <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#EEF2EC] px-3 py-1.5 text-[10px] font-bold text-[#516A5B]">
+              <span className="size-1.5 rounded-full bg-[#E98E76]" />
+              {activeScene.note}
+            </p>
           </div>
         )}
 
         {webglReady && isScene4 && (
-          <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
-            <div className="mb-5 rounded-[1.75rem] border border-white/25 bg-[#FBFAF6] px-6 py-4 shadow-2xl sm:px-8 sm:py-5">
-              <img
-                src={dramaLogo}
-                alt="Drama Money"
-                className="h-11 w-auto object-contain sm:h-14"
-              />
-            </div>
-
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#B9CDBE]/30 bg-[#0A140F]/85 px-3.5 py-1 text-[10px] font-bold tracking-[0.22em] text-[#B9CDBE]">
-              CREATE CONTENT · UPLOAD REELS · GET REWARDED
+          <div key={activeScene.id} className="w-full max-w-md pb-1 text-center sm:text-left lg:max-w-lg">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#24372C]/10 bg-white/75 px-3.5 py-1.5 text-[10px] font-black tracking-[0.18em] text-[#587064] shadow-sm backdrop-blur-xl">
+              <span className="size-1.5 rounded-full bg-[linear-gradient(135deg,#F59A70,#D86F8B,#7D67C7)]" />
+              {activeScene.eyebrow}
             </span>
-
-            <h1 className="mt-4 text-3xl font-black tracking-tight text-white drop-shadow-xl sm:text-5xl lg:text-6xl">
-              Create. Upload.{' '}
-              <span className="bg-[linear-gradient(120deg,#E6E0D5,#6EE7B7)] bg-clip-text text-transparent">
-                Earn.
-              </span>
+            <h1 className="mt-5 text-[2.65rem] font-black leading-[0.98] tracking-[-0.045em] text-[#1E3328] sm:text-6xl lg:text-7xl">
+              Turn every scroll into <span className="bg-[linear-gradient(110deg,#D66A50,#B65078,#6D5DB4)] bg-clip-text text-transparent">progress.</span>
             </h1>
-
-            <p className="mt-3 max-w-lg text-sm font-medium text-[#E6E0D5]/90 drop-shadow sm:text-lg">
-              Your Content. Your Creativity. Your Opportunity.
+            <p className="mx-auto mt-5 max-w-md text-sm font-medium leading-relaxed text-[#596C62] sm:mx-0 sm:text-base">
+              {activeScene.subline}
             </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2 sm:justify-start">
+              {['Career reels', 'Telugu creators', 'Useful skills'].map((item) => (
+                <span key={item} className="rounded-full border border-[#24372C]/10 bg-white/70 px-3 py-1.5 text-[10px] font-bold text-[#3D584A] backdrop-blur-xl">{item}</span>
+              ))}
+            </div>
+            <div className="pointer-events-auto mt-7 flex flex-wrap justify-center gap-3 sm:justify-start">
+              <button type="button" onClick={finishIntro} className="group inline-flex items-center gap-2 rounded-full bg-[#203B2C] px-6 py-3 text-sm font-extrabold text-white shadow-[0_16px_35px_rgba(32,59,44,0.24)] transition hover:-translate-y-0.5 hover:bg-[#2C503C]">
+                Explore Drama Money
+                <svg className="size-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </button>
+              <button type="button" onClick={() => jumpToScene(0)} className="rounded-full border border-[#24372C]/12 bg-white/75 px-5 py-3 text-sm font-bold text-[#294638] backdrop-blur-xl transition hover:bg-white">Replay</button>
+            </div>
           </div>
         )}
       </div>
 
-      {/* Bottom Cinema Timeline & Controls */}
+      {/* Clear, clickable chapter progress */}
       <footer className="relative z-20 mx-auto flex w-full max-w-3xl flex-col items-center gap-3 px-4 pb-5 sm:pb-7">
-        <div className="flex w-full items-center gap-2 rounded-2xl border border-white/15 bg-[#0A140F]/88 p-2">
+        <div className="flex w-full items-center gap-2 rounded-2xl border border-[#24372C]/10 bg-[#FFFDF8]/88 p-2 shadow-[0_16px_50px_rgba(67,63,49,0.11)] backdrop-blur-xl">
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
             aria-label={paused ? 'Play intro' : 'Pause intro'}
-            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-xl bg-white/10 text-white transition hover:bg-white/20"
+            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-xl bg-[#E9E1D4] text-[#24372C] transition hover:bg-[#DED3C3]"
           >
             {paused ? (
               <svg className="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -360,20 +363,20 @@ export default function CinematicIntro({ onRevealSite, onFinish }: CinematicIntr
                   onClick={() => jumpToScene(scene.start + 0.05)}
                   className="group flex cursor-pointer flex-col gap-1 text-left"
                 >
-                  <span className="h-1 w-full overflow-hidden rounded-full bg-white/20">
+                  <span className="h-1 w-full overflow-hidden rounded-full bg-[#24372C]/10">
                     <span
                       ref={(node) => {
                         barRefs.current[idx] = node
                       }}
                       style={{ transform: 'scaleX(0)' }}
                       className={`block h-full origin-left will-change-transform rounded-full ${
-                        isActive ? 'bg-[#6EE7B7]' : 'bg-[#E6E0D5]'
+                        isActive ? 'bg-[#E98E76]' : 'bg-[#789181]'
                       }`}
                     />
                   </span>
                   <span
                     className={`truncate text-[10px] font-semibold transition-colors ${
-                      isActive ? 'text-white' : 'text-white/55 group-hover:text-white/85'
+                      isActive ? 'text-[#24372C]' : 'text-[#24372C]/45 group-hover:text-[#24372C]/75'
                     }`}
                   >
                     {scene.id}. {scene.label}
@@ -383,13 +386,15 @@ export default function CinematicIntro({ onRevealSite, onFinish }: CinematicIntr
             })}
           </div>
 
-          <button
-            type="button"
-            onClick={finishIntro}
-            className="hidden shrink-0 cursor-pointer rounded-xl bg-[#E6E0D5] px-3 py-1.5 text-[11px] font-extrabold text-[#17241D] transition hover:bg-white sm:inline-flex"
-          >
-            Enter Site
-          </button>
+          {!isScene4 && (
+            <button
+              type="button"
+              onClick={finishIntro}
+              className="hidden shrink-0 cursor-pointer rounded-xl bg-[#24372C] px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-[#355343] sm:inline-flex"
+            >
+              Enter Site
+            </button>
+          )}
         </div>
       </footer>
     </div>

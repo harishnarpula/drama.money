@@ -39,7 +39,7 @@ function RootRedirect() {
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Suspense fallback={<div className="grid min-h-dvh place-items-center bg-[#060D09]" aria-label="Loading Drama.Money 3D experience"><img src={dramaIcon} alt="" className="h-[72px] w-auto motion-safe:animate-pulse" /></div>}><LandingPage /></Suspense>} />
+      <Route path="/" element={<Suspense fallback={<div className="grid min-h-dvh place-items-center bg-[#F7F3EA]" aria-label="Loading Drama.Money experience"><img src={dramaIcon} alt="" className="h-[72px] w-auto motion-safe:animate-pulse" /></div>}><LandingPage /></Suspense>} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/privacy" element={<Suspense fallback={<div className="grid min-h-dvh place-items-center bg-[#F8F6F1]" aria-label="Loading privacy policy"><img src={dramaIcon} alt="" className="h-[72px] w-auto motion-safe:animate-pulse" /></div>}><PrivacyPolicyPage /></Suspense>} />
