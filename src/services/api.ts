@@ -351,6 +351,7 @@ export function clearStoredAuth() {
 
 // Every user and admin request uses the same configured server origin.
 const API_BASE_URL = API_CONFIG.baseUrl.replace(/\/+$/, '')
+const REQUEST_TIMEOUT_MS = 15_000
 
 export function getAuthHeaders(): Record<string, string> {
   const headers: Record<string, string> = {}
@@ -422,7 +423,7 @@ export async function refreshAuthToken(): Promise<AuthResponse> {
       headers['X-Session-Id'] = sessionId
     }
 
-    const targetUrl = `${API_BASE_URL}/api/auth/refresh-token`
+    const targetUrl = `${API_BASE_URL}/auth/refresh-token`
     let response: Response
     try {
       response = await fetch(targetUrl, {
@@ -494,6 +495,8 @@ interface RequestOptions extends RequestInit {
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const { auth = false, _retry = false, ...init } = options
   const targetUrl = `${API_BASE_URL}${endpoint}`
+  console.log(targetUrl);
+
 
   const headers: Record<string, string> = {
     ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
@@ -502,15 +505,35 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   }
 
   let response: Response
+  const controller = new AbortController()
+  let timedOut = false
+  const abortFromCaller = () => controller.abort(init.signal?.reason)
+  if (init.signal?.aborted) {
+    abortFromCaller()
+  } else {
+    init.signal?.addEventListener('abort', abortFromCaller, { once: true })
+  }
+  const timeoutId = globalThis.setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, REQUEST_TIMEOUT_MS)
+
   try {
     response = await fetch(targetUrl, {
       ...init,
       headers,
+      signal: controller.signal,
     })
   } catch (err: unknown) {
+    if (timedOut) {
+      throw new ApiError('The server did not respond within 15 seconds. Please try again shortly.', 0, 'REQUEST_TIMEOUT')
+    }
     const errMessage = err instanceof Error ? err.message : 'Network error'
     console.error('[API Error]', targetUrl, err)
     throw new ApiError(`Unable to reach server (${errMessage}). If server is waking up, please retry in a few seconds.`, 0)
+  } finally {
+    globalThis.clearTimeout(timeoutId)
+    init.signal?.removeEventListener('abort', abortFromCaller)
   }
 
   const text = await response.text()
@@ -535,7 +558,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
         (typeof message === 'string' && message.toUpperCase().includes('INVALID_TOKEN')) ||
         (typeof errorData?.message === 'string' && errorData.message.toUpperCase().includes('INVALID_TOKEN')))
 
-    if (auth && !_retry && isInvalidToken && !endpoint.includes('/api/auth/refresh-token')) {
+    if (auth && !_retry && isInvalidToken && !endpoint.includes('/auth/refresh-token')) {
       try {
         const refreshed = await refreshAuthToken()
         if (refreshed?.accessToken) {
@@ -561,7 +584,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
 type LoginCredentials = { identifier: string; password: string }
 
 function loginRequest(body: LoginCredentials) {
-  return request<AuthResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) })
+  return request<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify(body) })
 }
 
 function sameAdminSession(first: AuthResponse | null, second: AuthResponse) {
@@ -575,7 +598,7 @@ function refreshAdminAuth(session: AuthResponse): Promise<AuthResponse> {
 
   const promise = (async () => {
     if (!session.refreshToken) throw new ApiError('Your admin session has expired. Sign in again.', 401)
-    const result = await request<Partial<AuthResponse>>('/api/auth/refresh-token', {
+    const result = await request<Partial<AuthResponse>>('/auth/refresh-token', {
       method: 'POST',
       headers: { 'X-Session-Id': session.sessionId },
       body: JSON.stringify({ refreshToken: session.refreshToken }),
@@ -651,7 +674,7 @@ export const api = {
       const query = new URLSearchParams({ mediaType, userId })
       const body = new FormData()
       body.append('file', file)
-      return request<MediaUpload>(`/api/media/upload?${query}`, {
+      return request<MediaUpload>(`/media/upload?${query}`, {
         method: 'POST',
         auth: true,
         body,
@@ -663,7 +686,7 @@ export const api = {
       const { contentType, contentId, status } = review
       const rejectionReason = review.status === 'REJECTED' ? review.rejectionReason.trim() : null
       if (status === 'REJECTED' && !rejectionReason) throw new Error('Enter a rejection reason.')
-      return requestAsAdmin<unknown>('/api/content/admin/review', {
+      return requestAsAdmin<unknown>('/content/admin/review', {
         method: 'PATCH',
         body: JSON.stringify({ contentType, contentId, status, rejectionReason }),
       })
@@ -671,95 +694,95 @@ export const api = {
   },
   ai: {
     getPostReview: (postId: string) =>
-      requestAsAdmin<AiReviewReport>(`/api/posts/${encodeURIComponent(postId)}/ai-review`)
-        .catch(() => requestAsAdmin<AiReviewReport>(`/api/content/admin/posts/${encodeURIComponent(postId)}/ai-review`)),
+      requestAsAdmin<AiReviewReport>(`/posts/${encodeURIComponent(postId)}/ai-review`)
+        .catch(() => requestAsAdmin<AiReviewReport>(`/content/admin/posts/${encodeURIComponent(postId)}/ai-review`)),
     getReelReview: (reelId: string) =>
-      requestAsAdmin<AiReviewReport>(`/api/reels/${encodeURIComponent(reelId)}/ai-review`)
-        .catch(() => requestAsAdmin<AiReviewReport>(`/api/content/admin/reels/${encodeURIComponent(reelId)}/ai-review`)),
+      requestAsAdmin<AiReviewReport>(`/reels/${encodeURIComponent(reelId)}/ai-review`)
+        .catch(() => requestAsAdmin<AiReviewReport>(`/content/admin/reels/${encodeURIComponent(reelId)}/ai-review`)),
   },
   posts: {
     listForReview: (page = 0, size = 20, status?: PostStatus) => {
       const query = new URLSearchParams({ page: String(page), size: String(size) })
       if (status) query.set('status', status)
-      return requestAsAdmin<MediaPage<PostResponse>>(`/api/content/admin/posts?${query}`)
+      return requestAsAdmin<MediaPage<PostResponse>>(`/content/admin/posts?${query}`)
     },
-    listApproved: (page = 0, size = 20) => request<MediaPage<PostResponse>>(`/api/content/posts?page=${page}&size=${size}`, { auth: true }),
-    list: (page = 0, size = 20) => request<MediaPage<PostResponse>>(`/api/posts?page=${page}&size=${size}`, { auth: true }),
-    create: (body: CreatePostRequest): Promise<PostResponse> => request<PostResponse>('/api/posts', {
+    listApproved: (page = 0, size = 20) => request<MediaPage<PostResponse>>(`/content/posts?page=${page}&size=${size}`, { auth: true }),
+    list: (page = 0, size = 20) => request<MediaPage<PostResponse>>(`/posts?page=${page}&size=${size}`, { auth: true }),
+    create: (body: CreatePostRequest): Promise<PostResponse> => request<PostResponse>('/posts', {
       method: 'POST',
       auth: true,
       body: JSON.stringify(body),
     }),
-    update: (postId: string, body: { caption: string; hashtags: string }) => request<PostResponse | null>(`/api/posts/${encodeURIComponent(postId)}`, {
+    update: (postId: string, body: { caption: string; hashtags: string }) => request<PostResponse | null>(`/posts/${encodeURIComponent(postId)}`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(body),
     }),
-    archive: (postId: string) => request<void>(`/api/posts/${encodeURIComponent(postId)}/archive`, {
+    archive: (postId: string) => request<void>(`/posts/${encodeURIComponent(postId)}/archive`, {
       method: 'PUT',
       auth: true,
     }),
-    restore: (postId: string) => request<void>(`/api/posts/${encodeURIComponent(postId)}/restore`, {
+    restore: (postId: string) => request<void>(`/posts/${encodeURIComponent(postId)}/restore`, {
       method: 'PUT',
       auth: true,
     }),
-    remove: (postId: string) => request<void>(`/api/posts/${encodeURIComponent(postId)}`, {
+    remove: (postId: string) => request<void>(`/posts/${encodeURIComponent(postId)}`, {
       method: 'DELETE',
       auth: true,
     }),
     toggleLike: (postId: string) =>
-      request<LikeToggleResponse>(`/api/posts/${encodeURIComponent(postId)}/likes/toggle`, { method: 'POST', auth: true }),
+      request<LikeToggleResponse>(`/posts/${encodeURIComponent(postId)}/likes/toggle`, { method: 'POST', auth: true }),
     toggleSave: (postId: string) =>
-      request<{ saved: boolean; savesCount: number }>(`/api/posts/${encodeURIComponent(postId)}/save/toggle`, { method: 'POST', auth: true }),
+      request<{ saved: boolean; savesCount: number }>(`/posts/${encodeURIComponent(postId)}/save/toggle`, { method: 'POST', auth: true }),
     getLikes: (postId: string, page = 0, size = 50) =>
-      request<LikesSummaryResponse>(`/api/posts/${encodeURIComponent(postId)}/likes?page=${page}&size=${size}`, { auth: true }),
+      request<LikesSummaryResponse>(`/posts/${encodeURIComponent(postId)}/likes?page=${page}&size=${size}`, { auth: true }),
     getComments: (postId: string, page = 0, size = 30) =>
-      request<CommentItem[]>(`/api/posts/${encodeURIComponent(postId)}/comments?page=${page}&size=${size}`, { auth: true }),
+      request<CommentItem[]>(`/posts/${encodeURIComponent(postId)}/comments?page=${page}&size=${size}`, { auth: true }),
     getReplies: (postId: string, commentId: string) =>
-      request<CommentItem[]>(`/api/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/replies`, { auth: true }),
+      request<CommentItem[]>(`/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/replies`, { auth: true }),
     addComment: (postId: string, text: string, parentCommentId?: string) =>
-      request<CommentItem>(`/api/posts/${encodeURIComponent(postId)}/comments`, {
+      request<CommentItem>(`/posts/${encodeURIComponent(postId)}/comments`, {
         method: 'POST',
         auth: true,
         body: JSON.stringify({ text, parentCommentId }),
       }),
     deleteComment: (postId: string, commentId: string) =>
-      request<void>(`/api/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}`, {
+      request<void>(`/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}`, {
         method: 'DELETE',
         auth: true,
       }),
     toggleCommentLike: (commentId: string) =>
-      request<CommentLikeToggleResponse>(`/api/posts/comments/${encodeURIComponent(commentId)}/like`, {
+      request<CommentLikeToggleResponse>(`/posts/comments/${encodeURIComponent(commentId)}/like`, {
         method: 'POST',
         auth: true,
       }),
   },
   reels: {
     listApproved: (page = 0, size = 20) =>
-      request<MediaPage<ReelResponse>>(`/api/content/reels?page=${page}&size=${size}`, { auth: true })
-        .catch(() => request<MediaPage<ReelResponse>>(`/api/content/posts/reels?page=${page}&size=${size}`, { auth: true })),
+      request<MediaPage<ReelResponse>>(`/content/reels?page=${page}&size=${size}`, { auth: true })
+        .catch(() => request<MediaPage<ReelResponse>>(`/content/posts/reels?page=${page}&size=${size}`, { auth: true })),
     listForReview: (page = 0, size = 20, status?: PostStatus) => {
       const query = new URLSearchParams({ page: String(page), size: String(size) })
       if (status) query.set('status', status)
-      return requestAsAdmin<MediaPage<ReelResponse>>(`/api/content/admin/reels?${query}`)
+      return requestAsAdmin<MediaPage<ReelResponse>>(`/content/admin/reels?${query}`)
     },
-    list: (page = 0, size = 20) => request<MediaPage<ReelResponse>>(`/api/reels?page=${page}&size=${size}`, { auth: true }),
-    detail: (reelId: string) => request<ReelResponse>(`/api/reels/${encodeURIComponent(reelId)}`, { auth: true }),
-    update: (reelId: string, body: { caption: string; hashtags: string }) => request<ReelResponse>(`/api/reels/${encodeURIComponent(reelId)}`, {
+    list: (page = 0, size = 20) => request<MediaPage<ReelResponse>>(`/reels?page=${page}&size=${size}`, { auth: true }),
+    detail: (reelId: string) => request<ReelResponse>(`/reels/${encodeURIComponent(reelId)}`, { auth: true }),
+    update: (reelId: string, body: { caption: string; hashtags: string }) => request<ReelResponse>(`/reels/${encodeURIComponent(reelId)}`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(body),
     }),
-    archive: (reelId: string) => request<void>(`/api/reels/${encodeURIComponent(reelId)}/archive`, {
+    archive: (reelId: string) => request<void>(`/reels/${encodeURIComponent(reelId)}/archive`, {
       method: 'PUT',
       auth: true,
     }),
-    restore: (reelId: string) => request<void>(`/api/reels/${encodeURIComponent(reelId)}/restore`, {
+    restore: (reelId: string) => request<void>(`/reels/${encodeURIComponent(reelId)}/restore`, {
       method: 'PUT',
       auth: true,
     }),
-    remove: (reelId: string) => request<void>(`/api/reels/${encodeURIComponent(reelId)}`, { method: 'DELETE', auth: true }),
-    create: (body: CreateReelRequest) => request<ReelResponse>('/api/reels', {
+    remove: (reelId: string) => request<void>(`/reels/${encodeURIComponent(reelId)}`, { method: 'DELETE', auth: true }),
+    create: (body: CreateReelRequest) => request<ReelResponse>('/reels', {
       method: 'POST',
       auth: true,
       // The backend coordinate columns accept no more than seven decimal places.
@@ -771,35 +794,35 @@ export const api = {
       }),
     }),
     toggleLike: (reelId: string) =>
-      request<LikeToggleResponse>(`/api/reels/${encodeURIComponent(reelId)}/likes/toggle`, { method: 'POST', auth: true }),
+      request<LikeToggleResponse>(`/reels/${encodeURIComponent(reelId)}/likes/toggle`, { method: 'POST', auth: true }),
     toggleSave: (reelId: string) =>
-      request<{ saved: boolean; savesCount: number }>(`/api/reels/${encodeURIComponent(reelId)}/save/toggle`, { method: 'POST', auth: true }),
+      request<{ saved: boolean; savesCount: number }>(`/reels/${encodeURIComponent(reelId)}/save/toggle`, { method: 'POST', auth: true }),
     getLikes: (reelId: string, page = 0, size = 50) =>
-      request<LikesSummaryResponse>(`/api/reels/${encodeURIComponent(reelId)}/likes?page=${page}&size=${size}`, { auth: true }),
+      request<LikesSummaryResponse>(`/reels/${encodeURIComponent(reelId)}/likes?page=${page}&size=${size}`, { auth: true }),
     getComments: (reelId: string, page = 0, size = 30) =>
-      request<CommentItem[]>(`/api/reels/${encodeURIComponent(reelId)}/comments?page=${page}&size=${size}`, { auth: true }),
+      request<CommentItem[]>(`/reels/${encodeURIComponent(reelId)}/comments?page=${page}&size=${size}`, { auth: true }),
     getReplies: (reelId: string, commentId: string) =>
-      request<CommentItem[]>(`/api/reels/${encodeURIComponent(reelId)}/comments/${encodeURIComponent(commentId)}/replies`, { auth: true }),
+      request<CommentItem[]>(`/reels/${encodeURIComponent(reelId)}/comments/${encodeURIComponent(commentId)}/replies`, { auth: true }),
     addComment: (reelId: string, text: string, parentCommentId?: string) =>
-      request<CommentItem>(`/api/reels/${encodeURIComponent(reelId)}/comments`, {
+      request<CommentItem>(`/reels/${encodeURIComponent(reelId)}/comments`, {
         method: 'POST',
         auth: true,
         body: JSON.stringify({ text, parentCommentId }),
       }),
     deleteComment: (reelId: string, commentId: string) =>
-      request<void>(`/api/reels/${encodeURIComponent(reelId)}/comments/${encodeURIComponent(commentId)}`, {
+      request<void>(`/reels/${encodeURIComponent(reelId)}/comments/${encodeURIComponent(commentId)}`, {
         method: 'DELETE',
         auth: true,
       }),
     toggleCommentLike: (commentId: string) =>
-      request<CommentLikeToggleResponse>(`/api/reels/comments/${encodeURIComponent(commentId)}/like`, {
+      request<CommentLikeToggleResponse>(`/reels/comments/${encodeURIComponent(commentId)}/like`, {
         method: 'POST',
         auth: true,
       }),
   },
   auth: {
     checkUsername: async (username: string): Promise<{ available: boolean }> => {
-      return await request<{ available: boolean }>(`/api/auth/check-username?username=${encodeURIComponent(username)}`, {
+      return await request<{ available: boolean }>(`/auth/check-username?username=${encodeURIComponent(username)}`, {
         method: 'GET',
         auth: false,
       })
@@ -814,7 +837,7 @@ export const api = {
       countryCode: string
       mobileNumber: string
     }): Promise<AuthResponse> => {
-      const res = await request<AuthResponse>('/api/auth/register', {
+      const res = await request<AuthResponse>('/auth/register', {
         method: 'POST',
         auth: false,
         body: JSON.stringify(body),
@@ -831,12 +854,12 @@ export const api = {
       return await refreshAuthToken()
     },
     forgotPassword: (email: string) =>
-      request<{ message: string }>('/api/auth/forgot-password', {
+      request<{ message: string }>('/auth/forgot-password', {
         method: 'POST',
         body: JSON.stringify({ email }),
       }),
     resetPassword: (body: { userId: string; token: string; newPassword: string }) =>
-      request<void>('/api/auth/reset-password', {
+      request<void>('/auth/reset-password', {
         method: 'POST',
         body: JSON.stringify(body),
       }),
@@ -847,61 +870,61 @@ export const api = {
   users: {
     search: (query: string, page = 0, size = 20) => {
       const params = new URLSearchParams({ query, page: String(page), size: String(size) })
-      return request<MediaPage<UserSearchResult>>(`/api/users/search?${params}`, { auth: true })
+      return request<MediaPage<UserSearchResult>>(`/users/search?${params}`, { auth: true })
     },
     getProfile: (userId: string) =>
-      request<ContentCreator>(`/api/users/view-profile/${encodeURIComponent(userId)}`, { auth: true }),
+      request<ContentCreator>(`/users/view-profile/${encodeURIComponent(userId)}`, { auth: true }),
     getProfilePosts: (userId: string, page = 0, size = 20) =>
-      request<MediaPage<PostResponse>>(`/api/users/view-profile/posts/${encodeURIComponent(userId)}?page=${page}&size=${size}`, { auth: true }),
+      request<MediaPage<PostResponse>>(`/users/view-profile/posts/${encodeURIComponent(userId)}?page=${page}&size=${size}`, { auth: true }),
     getProfileReels: (userId: string, page = 0, size = 20) =>
-      request<MediaPage<ReelResponse>>(`/api/users/view-profile/reels/${encodeURIComponent(userId)}?page=${page}&size=${size}`, { auth: true }),
+      request<MediaPage<ReelResponse>>(`/users/view-profile/reels/${encodeURIComponent(userId)}?page=${page}&size=${size}`, { auth: true }),
     follow: (userId: string) =>
-      request<void>(`/api/users/${encodeURIComponent(userId)}/follow`, { method: 'PUT', auth: true }),
+      request<void>(`/users/${encodeURIComponent(userId)}/follow`, { method: 'PUT', auth: true }),
     unfollow: (userId: string) =>
-      request<void>(`/api/users/${encodeURIComponent(userId)}/un-follow`, { method: 'DELETE', auth: true }),
+      request<void>(`/users/${encodeURIComponent(userId)}/un-follow`, { method: 'DELETE', auth: true }),
     getFollowers: (userId: string, page = 0, size = 20) =>
-      request<MediaPage<ContentCreator>>(`/api/users/${encodeURIComponent(userId)}/followers?page=${page}&size=${size}`, { auth: true }),
+      request<MediaPage<ContentCreator>>(`/users/${encodeURIComponent(userId)}/followers?page=${page}&size=${size}`, { auth: true }),
     getFollowing: (userId: string, page = 0, size = 20) =>
-      request<MediaPage<ContentCreator>>(`/api/users/${encodeURIComponent(userId)}/following?page=${page}&size=${size}`, { auth: true }),
+      request<MediaPage<ContentCreator>>(`/users/${encodeURIComponent(userId)}/following?page=${page}&size=${size}`, { auth: true }),
     getSavedContent: (page = 0, size = 20, type?: string) => {
       const params = new URLSearchParams({ page: String(page), size: String(size) })
       if (type) params.set('type', type)
-      return request<MediaPage<SavedContentItem>>(`/api/users/me/saved?${params}`, { auth: true })
+      return request<MediaPage<SavedContentItem>>(`/users/me/saved?${params}`, { auth: true })
     },
     uploadProfileImage: (file: File) => {
       const body = new FormData()
       body.append('file', file)
-      return request<string>('/api/users/profile/image', { method: 'POST', auth: true, body })
+      return request<string>('/users/profile/image', { method: 'POST', auth: true, body })
     },
     getMe: async (): Promise<AuthUser> => {
-      return await request<AuthUser>('/api/users/me', {
+      return await request<AuthUser>('/users/me', {
         method: 'GET',
         auth: true,
       })
     },
     updateProfile: async (body: UpdateProfileRequest): Promise<UpdateProfileResponse> => {
-      return await request<UpdateProfileResponse>('/api/users/profile', {
+      return await request<UpdateProfileResponse>('/users/profile', {
         method: 'PUT',
         auth: true,
         body: JSON.stringify(body),
       })
     },
     addSocialLink: async (body: AddSocialLinkRequest): Promise<SocialLink> => {
-      return await request<SocialLink>('/api/users/profile/social-links', {
+      return await request<SocialLink>('/users/profile/social-links', {
         method: 'POST',
         auth: true,
         body: JSON.stringify(body),
       })
     },
     updateSocialLink: async (linkId: string, body: UpdateSocialLinkRequest): Promise<SocialLink> => {
-      return await request<SocialLink>(`/api/users/profile/social-links/${encodeURIComponent(linkId)}`, {
+      return await request<SocialLink>(`/users/profile/social-links/${encodeURIComponent(linkId)}`, {
         method: 'PUT',
         auth: true,
         body: JSON.stringify(body),
       })
     },
     toggleSocialLinkStatus: async (linkId: string, active: boolean): Promise<SocialLink> => {
-      return await request<SocialLink>(`/api/users/profile/social-links/${encodeURIComponent(linkId)}/status`, {
+      return await request<SocialLink>(`/users/profile/social-links/${encodeURIComponent(linkId)}/status`, {
         method: 'PATCH',
         auth: true,
         body: JSON.stringify({ active }),

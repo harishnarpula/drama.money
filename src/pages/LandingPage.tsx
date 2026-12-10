@@ -104,7 +104,9 @@ const navLinks = [['videos', 'Videos'], ['how', 'How it works'], ['earn', 'Earn'
 /* ---------- Helpers ---------- */
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const compact = (n: number) => (n >= 1000 ? (Math.round(n / 100) / 10) + 'K' : String(n))
-const wrap = 'mx-auto w-full max-w-6xl px-5 sm:px-6'
+// Keep sections comfortably padded on phones while using the available canvas on
+// laptops and wide desktops. The previous max-w-6xl cap left oversized gutters.
+const wrap = 'mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 2xl:px-10'
 
 function useInView<T extends Element>(threshold = 0.15) {
   const ref = useRef<T | null>(null)
@@ -360,7 +362,7 @@ function HeroReels({ onOpenReel }: { onOpenReel: (video: Video) => void }) {
   const isFollowed = Boolean(following[reel.creator])
 
   return (
-    <div className="relative mx-auto h-[450px] w-full max-w-[420px] [perspective:1400px] lg:h-[470px]" onMouseMove={tilt} onMouseLeave={untilt}>
+    <div className="relative mx-auto h-[400px] w-full max-w-[420px] [perspective:1400px] min-[380px]:h-[450px] lg:h-[470px]" onMouseMove={tilt} onMouseLeave={untilt}>
       <div ref={stageRef} className="relative h-full w-full transition-transform duration-300 ease-out transform-3d">
         {/* side 3D reels displaying crisp creator thumbnails */}
         {[prev, next].map((side, i) => (
@@ -665,9 +667,9 @@ function ReviewDemo() {
           <span className="rounded-full bg-[#E6E0D5]/10 px-2.5 py-1 text-[#E6E0D5]/70">Video #1024</span>
         </div>
 
-        <div className="mt-5 flex gap-4">
+        <div className="mt-5 flex gap-3 sm:gap-4">
           {/* video being checked */}
-          <div className={'relative aspect-[9/16] w-32 shrink-0 overflow-hidden rounded-2xl sm:w-36 ' + toneBg.moss}>
+          <div className={'relative aspect-[9/16] w-24 shrink-0 overflow-hidden rounded-2xl min-[380px]:w-28 sm:w-36 ' + toneBg.moss}>
             <VideoArt video={videos[2]} />
             <span style={{ top: scanning ? ((phase - 1) / 3) * 100 + '%' : '0%' }} className={'absolute inset-x-0 h-10 -translate-y-1/2 bg-linear-to-b from-transparent via-[#B9CDBE]/50 to-transparent transition-[top,opacity] duration-[850ms] ease-linear ' + (scanning ? 'opacity-100' : 'opacity-0')} />
             <span className={'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-12 rounded-lg border-2 border-[#F4F1EA] bg-[#24372C]/80 px-3 py-1 text-xs font-extrabold tracking-[0.2em] text-[#F4F1EA] transition-all duration-500 ' + (approved ? 'scale-100 opacity-100' : 'scale-150 opacity-0')}>APPROVED</span>
@@ -838,8 +840,8 @@ export default function LandingPage() {
       </div>
 
       {/* ================= HEADER ================= */}
-      <header className="sticky top-0 z-50 px-3 pt-3 sm:px-5">
-        <div className={'mx-auto max-w-6xl rounded-[1.75rem] border border-[#24372C]/10 bg-[#F4F1EA]/95 transition-shadow duration-300 ' + (scrolled ? 'shadow-[0_14px_40px_-18px_rgba(36,55,44,0.45)]' : '')}>
+      <header className="sticky top-0 z-50 px-2 pt-2 sm:px-4 sm:pt-3 lg:px-6">
+        <div className={'mx-auto w-full max-w-[1440px] rounded-[1.5rem] border border-[#24372C]/10 bg-[#F4F1EA]/95 transition-shadow duration-300 sm:rounded-[1.75rem] ' + (scrolled ? 'shadow-[0_14px_40px_-18px_rgba(36,55,44,0.45)]' : '')}>
           <div className="flex h-16 items-center justify-between gap-3 pl-4 pr-2 sm:pl-5">
             <Brand to="/" />
             <nav aria-label="Landing navigation" className="hidden items-center gap-1 lg:flex">
@@ -869,7 +871,7 @@ export default function LandingPage() {
 
       {/* ================= HERO ================= */}
       <section className="relative">
-        <div className={wrap + ' grid items-center gap-10 pb-12 pt-8 lg:grid-cols-[1fr_1fr] lg:gap-6 lg:pb-14 lg:pt-6'}>
+        <div className={wrap + ' grid items-center gap-8 pb-12 pt-8 md:gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(380px,.95fr)] lg:gap-8 lg:pb-14 lg:pt-8 xl:gap-12'}>
           <div className="text-center lg:text-left">
             <Reveal>
               <div className="inline-flex flex-wrap items-center justify-center gap-2 lg:justify-start">
@@ -887,9 +889,9 @@ export default function LandingPage() {
                 </button>
               </div>
             </Reveal>
-            <SplitText as="h1" text="Watch, learn and earn with short Telugu videos" highlight={['earn']} className="mx-auto mt-5 max-w-xl text-[1.85rem] font-bold leading-[1.15] tracking-tight sm:text-[2.2rem] lg:mx-0 lg:text-[2.5rem]" />
+            <SplitText as="h1" text="Watch, learn and earn with short Telugu videos" highlight={['earn']} className="mx-auto mt-5 max-w-2xl text-[1.85rem] font-bold leading-[1.15] tracking-tight sm:text-[2.35rem] lg:mx-0 lg:text-[2.75rem] xl:text-[3.25rem]" />
             <Reveal delay={150}>
-              <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-[#24372C]/70 lg:mx-0">Scroll 1-minute videos on jobs, interviews, exams and skills. Share what you know and get paid for every video our team approves.</p>
+              <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-[#24372C]/70 sm:text-base lg:mx-0">Scroll 1-minute videos on jobs, interviews, exams and skills. Share what you know and get paid for every video our team approves.</p>
             </Reveal>
             <Reveal delay={250}>
               <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
@@ -946,7 +948,7 @@ export default function LandingPage() {
 
           {/* responsive non-scrolling reel grid: 4 (2x2) mobile, 3 sm, 4 md, 5 lg in one row */}
           <Reveal delay={150}>
-            <div className="mt-7 grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-4">
+            <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:gap-5">
               {visibleTrending.map((video, index) => {
                 const responsiveClass =
                   index === 3 ? 'sm:hidden md:block' : index === 4 ? 'hidden lg:block' : ''
@@ -971,7 +973,7 @@ export default function LandingPage() {
 
       {/* ================= EARN ================= */}
       <section id="earn" className="scroll-mt-24 bg-[#F4F1EA] py-14 sm:py-20">
-        <div className={wrap + ' grid items-center gap-12 lg:grid-cols-2'}>
+        <div className={wrap + ' grid items-center gap-10 lg:grid-cols-2 lg:gap-16 xl:gap-24'}>
           <div>
             <Eyebrow>Creator earnings</Eyebrow>
             <SplitText text="Your knowledge can pay you" highlight={['pay']} className="mt-3 max-w-md text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-[2rem]" />
@@ -1059,7 +1061,7 @@ export default function LandingPage() {
       {/* ================= STATS ================= */}
       <section className="relative overflow-hidden bg-[linear-gradient(135deg,#24372C,#2F4739_60%,#3E5A49)] py-14 text-[#E6E0D5] sm:py-16">
         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_right,rgba(230,224,213,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(230,224,213,0.05)_1px,transparent_1px)] bg-[size:48px_48px]" />
-        <div className={wrap + ' relative grid grid-cols-2 gap-8 lg:grid-cols-4'}>
+        <div className={wrap + ' relative grid grid-cols-1 gap-6 min-[380px]:grid-cols-2 sm:gap-8 lg:grid-cols-4'}>
           {stats.map((s, i) => (
             <Reveal key={s.label} delay={i * 110}>
               <div className="border-l-2 border-[#B9CDBE]/60 pl-5">
@@ -1072,7 +1074,7 @@ export default function LandingPage() {
       </section>
 
       {/* ================= SAFETY ================= */}
-      <section className={wrap + ' grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-2'}>
+      <section className={wrap + ' grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-2 lg:gap-16 xl:gap-24'}>
         <div>
           <Eyebrow>Trust &amp; safety</Eyebrow>
           <SplitText text="AI checks. People decide." highlight={['People']} className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl lg:text-[2rem]" />
@@ -1093,7 +1095,7 @@ export default function LandingPage() {
 
       {/* ================= FAQ ================= */}
       <section id="faq" className="scroll-mt-24 bg-[#F4F1EA] py-14 sm:py-20">
-        <div className={wrap + ' grid items-center gap-12 lg:grid-cols-12'}>
+        <div className={wrap + ' grid items-center gap-10 lg:grid-cols-12 lg:gap-14 xl:gap-20'}>
           <div className="lg:col-span-7">
             <Eyebrow>FAQ</Eyebrow>
             <SplitText text="Questions you may have" highlight={['Questions']} className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl lg:text-[2rem]" />
@@ -1142,7 +1144,7 @@ export default function LandingPage() {
           <Reveal from="scale">
             <div className="relative grid overflow-hidden rounded-[2rem] bg-[#24372C] text-[#E6E0D5] md:grid-cols-[1.15fr_1fr]">
               <div aria-hidden="true" className="absolute -left-20 -top-24 size-72 rounded-full bg-[#3E5A49] blur-3xl" />
-              <div className="relative p-7 sm:p-10">
+              <div className="relative p-6 sm:p-10 lg:p-12">
                 <SplitText text="Start learning today. Start earning when you are ready." highlight={['earning']} highlightClass="text-[#B9CDBE]" className="max-w-md text-2xl font-bold leading-tight tracking-tight sm:text-3xl" />
                 <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#E6E0D5]/70">Free for everyone aged 18–24 in Telangana and Andhra Pradesh.</p>
                 <div className="mt-7 flex flex-wrap items-center gap-3">

@@ -25,7 +25,7 @@ const footerEcosystemLinks: FooterLink[] = [
 export default function SiteFooter() {
   return (
     <footer className="border-t border-white/[0.12] bg-[#24372C] py-8 text-white">
-      <div className="mx-auto w-full max-w-6xl space-y-5 px-5 text-center sm:px-6">
+      <div className="mx-auto w-full max-w-[1440px] space-y-5 px-4 text-center sm:px-6 lg:px-8 2xl:px-10">
         <nav aria-label="OXY Ecosystem and Platform Links">
           <ul className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:gap-x-5">
             {footerEcosystemLinks.map((item) => (

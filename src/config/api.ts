@@ -3,5 +3,5 @@
  * Change this value when the backend origin changes.
  */
 export const API_CONFIG = {
-  baseUrl: 'https://team-bharat-dot-live.onrender.com',
+  baseUrl: 'https://meta.oxyglobal.tech/api/drama-dot-money',
 } as const

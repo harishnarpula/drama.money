@@ -135,6 +135,7 @@ export default function LoginPage() {
     }
 
     setLoading(true)
+    setToast(null)
     setFieldErrors({})
     try {
       const authData = await api.auth.login({
