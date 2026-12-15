@@ -180,6 +180,8 @@ export interface SocialLink {
   updatedAt?: string
 }
 
+export type AccountStatus = 'ACTIVE' | 'DISABLED' | 'INACTIVE'
+
 export interface AuthUser {
   id: string
   profileUrl?: string | null
@@ -198,6 +200,8 @@ export interface AuthUser {
   dateOfBirth?: string
   age?: number
   role: string
+  status?: AccountStatus
+  deactivatedAt?: string | null
   createdAt?: string
   postsCount?: number
   followersCount?: number
@@ -899,6 +903,18 @@ export const api = {
     getMe: async (): Promise<AuthUser> => {
       return await request<AuthUser>('/users/me', {
         method: 'GET',
+        auth: true,
+      })
+    },
+    deleteAccount: async (): Promise<AuthUser> => {
+      return await request<AuthUser>('/users/me', {
+        method: 'DELETE',
+        auth: true,
+      })
+    },
+    activateAccount: async (): Promise<AuthUser> => {
+      return await request<AuthUser>('/users/me/activate', {
+        method: 'PUT',
         auth: true,
       })
     },

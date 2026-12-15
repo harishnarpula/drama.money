@@ -9,6 +9,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage'
 import UserProfilePage from './pages/UserProfilePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
+import InactiveAccountPage from './pages/InactiveAccountPage'
 import EditProfilePage from './pages/EditProfilePage'
 import ReelsFeed from './pages/ReelsFeed'
 import { CreatorDashboardPage, EarningsPage, HomePage, NotificationsPage, ProfilePage, SearchPage } from './pages/AppPages'
@@ -21,19 +22,36 @@ const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
 const AdminApp = lazy(() => import('./admin/AdminApp'))
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, isInactive } = useAuth()
   const location = useLocation()
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  }
+  if (isInactive) {
+    return <Navigate to="/account-inactive" replace />
+  }
+
+  return children
+}
+
+function InactiveRoute({ children }: { children: ReactNode }) {
+  const { isAuthenticated, isInactive } = useAuth()
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />
+  }
+  if (!isInactive) {
+    return <Navigate to="/app" replace />
   }
 
   return children
 }
 
 function RootRedirect() {
-  const { isAuthenticated } = useAuth()
-  return <Navigate to={isAuthenticated ? '/app' : '/login'} replace />
+  const { isAuthenticated, isInactive } = useAuth()
+  if (!isAuthenticated) return <Navigate to="/login" replace />
+  return <Navigate to={isInactive ? '/account-inactive' : '/app'} replace />
 }
 
 function AppRoutes() {
@@ -42,6 +60,7 @@ function AppRoutes() {
       <Route path="/" element={<Suspense fallback={<div className="grid min-h-dvh place-items-center bg-[#F7F3EA]" aria-label="Loading Drama.Money experience"><img src={dramaIcon} alt="" className="h-[72px] w-auto motion-safe:animate-pulse" /></div>}><LandingPage /></Suspense>} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/account-inactive" element={<InactiveRoute><InactiveAccountPage /></InactiveRoute>} />
       <Route path="/privacy" element={<Suspense fallback={<div className="grid min-h-dvh place-items-center bg-[#F8F6F1]" aria-label="Loading privacy policy"><img src={dramaIcon} alt="" className="h-[72px] w-auto motion-safe:animate-pulse" /></div>}><PrivacyPolicyPage /></Suspense>} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />

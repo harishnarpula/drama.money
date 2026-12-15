@@ -91,11 +91,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session, localProfile])
 
   const isAuthenticated = !!(session?.accessToken && session?.sessionId)
+  const isInactive = isAuthenticated && session?.user?.status === 'INACTIVE'
 
   const fetchUser = useCallback(async (): Promise<AuthUser | null> => {
     const stored = getStoredAuth()
     if (!stored?.accessToken || !stored?.sessionId) {
       return null
+    }
+    if (stored.user?.status === 'INACTIVE') {
+      return stored.user
     }
 
     try {
@@ -107,6 +111,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       return user
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.code === 'ACCOUNT_INACTIVE') {
+        setSession((prev) => {
+          if (!prev) return null
+          const inactiveUser: AuthUser = { ...prev.user, status: 'INACTIVE' }
+          updateStoredUser(inactiveUser)
+          return { ...prev, user: inactiveUser }
+        })
+        return null
+      }
       if (err instanceof ApiError && (err.status === 401 || err.status === 403 || err.status === 404)) {
         console.warn('[Auth] Session invalid or user not found during /api/users/me, logging out', err)
         clearStoredAuth()
@@ -174,6 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(() => ({
     isAuthenticated,
+    isInactive,
     user: session?.user || null,
     profile,
     isLoadingUser,
@@ -182,8 +196,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (authData && typeof authData === 'object' && 'accessToken' in authData) {
         saveStoredAuth(authData)
         setSession(authData)
-        // Refresh with latest data from /api/users/me
-        refreshUser()
+        if (authData.user?.status !== 'INACTIVE') {
+          // Refresh with latest data from /api/users/me
+          refreshUser()
+        }
       } else {
         const dummyUser: AuthUser = {
           id: 'user-' + Date.now(),
@@ -338,13 +354,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return updated
     },
+    deactivateAccount: async (): Promise<void> => {
+      await api.users.deleteAccount()
+      clearStoredAuth()
+      sessionStorage.removeItem(PROFILE_KEY)
+      setSession(null)
+      setLocalProfile({})
+    },
+    activateAccount: async (): Promise<AuthUser> => {
+      const activatedUser = await api.users.activateAccount()
+      updateStoredUser(activatedUser)
+      setSession((prev) => (prev ? { ...prev, user: activatedUser } : null))
+      return activatedUser
+    },
     logout: () => {
       clearStoredAuth()
       sessionStorage.removeItem(PROFILE_KEY)
       setSession(null)
       setLocalProfile({})
     },
-  }), [isAuthenticated, session, profile, localProfile, isLoadingUser, refreshUser])
+  }), [isAuthenticated, isInactive, session, profile, localProfile, isLoadingUser, refreshUser])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

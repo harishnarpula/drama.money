@@ -84,7 +84,7 @@ function SceneCard({ card, front = false }: { card: (typeof sceneCards)[number];
 const badgeFont = { fontSize: 'clamp(9px, 2.2cqh, 15px)' }
 
 export default function LoginPage() {
-  const { isAuthenticated, login } = useAuth()
+  const { isAuthenticated, isInactive, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [mode, setMode] = useState<LoginMode>('password')
@@ -94,7 +94,7 @@ export default function LoginPage() {
   const [otpSent, setOtpSent] = useState(false)
   const [otp, setOtp] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(() => (location.state as { notice?: string } | null)?.notice ?? null)
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [ready, setReady] = useState(false)
@@ -105,7 +105,7 @@ export default function LoginPage() {
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  if (isAuthenticated) return <Navigate to="/app" replace />
+  if (isAuthenticated) return <Navigate to={isInactive ? '/account-inactive' : '/app'} replace />
 
   const destination = (location.state as { from?: string } | null)?.from ?? '/app'
 
@@ -143,7 +143,11 @@ export default function LoginPage() {
         password,
       })
       login(authData)
-      navigate(destination, { replace: true })
+      if (authData.user?.status === 'INACTIVE') {
+        navigate('/account-inactive', { replace: true })
+      } else {
+        navigate(destination, { replace: true })
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Login failed. Please check your credentials.'
       setToast(msg)

@@ -30,6 +30,7 @@ export type UserProfile = {
 
 export type AuthContextValue = {
   isAuthenticated: boolean
+  isInactive: boolean
   user: AuthUser | null
   profile: UserProfile
   isLoadingUser: boolean
@@ -41,6 +42,8 @@ export type AuthContextValue = {
   addSocialLink: (body: AddSocialLinkRequest) => Promise<SocialLink>
   updateSocialLink: (linkId: string, body: UpdateSocialLinkRequest) => Promise<SocialLink>
   toggleSocialLink: (linkId: string, active: boolean) => Promise<SocialLink>
+  deactivateAccount: () => Promise<void>
+  activateAccount: () => Promise<AuthUser>
   logout: () => void
 }
 

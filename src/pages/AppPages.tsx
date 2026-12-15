@@ -346,10 +346,10 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-3 py-3 sm:px-6 sm:py-8 antialiased">
+    <div className="mx-auto w-full max-w-4xl px-3 pt-3 pb-24 sm:px-6 sm:pt-8 sm:pb-24 antialiased">
       {uploadNotice && <p role="status" className="mb-4 rounded-xl border border-[#BFD7C5] bg-[#E2F1E6] px-4 py-3 text-sm font-semibold text-[#235437]">{uploadNotice} You can track its moderation status below.</p>}
       {/* Profile Header Card */}
-      <section className="flex flex-col items-stretch gap-3 rounded-2xl border border-[#D8D2C8] bg-white p-3 shadow-sm sm:flex-row sm:items-start sm:gap-8 sm:rounded-3xl sm:p-8">
+      <section className="flex flex-col items-stretch gap-4 rounded-2xl border border-[#D8D2C8] bg-white p-4 shadow-sm sm:flex-row sm:items-start sm:gap-6 sm:rounded-3xl sm:p-6 md:gap-8 md:p-8">
         <div className="flex w-full items-center gap-4 sm:contents">
           <ProfilePhotoPicker compactOnMobile />
           <div className="grid min-w-0 flex-1 grid-cols-3 gap-2 text-center text-xs sm:hidden">
@@ -364,19 +364,19 @@ export function ProfilePage() {
         </div>
 
         {/* Info Column */}
-        <div className="min-w-0 flex-1 text-left">
+        <div className="@container min-w-0 flex-1 text-left">
           <div className="flex flex-wrap items-center justify-start gap-2">
-            <h1 className="w-full min-w-0 text-lg font-bold tracking-tight text-[#1E2A23] [overflow-wrap:anywhere] sm:w-auto sm:text-2xl">@{profile.username}</h1>
+            <h1 className="w-full min-w-0 text-lg font-bold tracking-tight text-[#1E2A23] [overflow-wrap:anywhere] @md:w-auto sm:text-2xl">@{profile.username}</h1>
             <Link
               to="/app/profile/edit"
-              className="flex h-8 flex-1 cursor-pointer items-center justify-center rounded-xl border border-[#D8D2C8] bg-[#F1EEE7] px-4 text-xs font-bold text-[#24372C] shadow-xs transition hover:bg-[#E6E0D5] sm:flex-none"
+              className="flex h-8 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl border border-[#D8D2C8] bg-[#F1EEE7] px-4 text-xs font-bold text-[#24372C] shadow-xs transition hover:bg-[#E6E0D5] sm:flex-none"
             >
               Edit profile
             </Link>
             <button
               type="button"
               onClick={handleShareClick}
-              className="flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#D8D2C8] bg-white px-3.5 text-xs font-bold text-[#24372C] shadow-xs transition hover:bg-[#F1EEE7] sm:flex-none"
+              className="flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#D8D2C8] bg-white px-3.5 text-xs font-bold text-[#24372C] shadow-xs transition hover:bg-[#F1EEE7] sm:flex-none"
               title="Share profile"
               aria-label="Share profile"
             >
@@ -389,7 +389,7 @@ export function ProfilePage() {
           <h2 className="mt-3 text-base font-bold text-[#1E2A23] sm:text-lg">{profile.name}</h2>
 
           {/* Community Stats: Posts, Followers, Following */}
-          <div className="mt-3 hidden items-center gap-6 text-xs sm:flex sm:text-sm">
+          <div className="mt-3 hidden flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:flex sm:text-sm">
             <div className="flex items-center gap-1.5">
               <span className="font-extrabold text-[#1E2A23]">{profile.postsCount ?? 0}</span>
               <span className="text-[#657067]">posts</span>
@@ -417,7 +417,7 @@ export function ProfilePage() {
           {/* Bio */}
           <p
             title={profile.bio || undefined}
-            className="mt-1.5 max-w-xl truncate text-xs text-[#4E5A53] sm:mt-2 sm:text-sm"
+            className="mt-1.5 max-w-xl break-words text-xs leading-relaxed text-[#4E5A53] sm:mt-2 sm:text-sm"
           >
             {profile.bio || 'Add your bio to share what you learn or teach.'}
           </p>
@@ -442,8 +442,8 @@ export function ProfilePage() {
           </div>
 
           {/* Social Media Links Section */}
-          <div className="mt-3 border-t border-[#EAE7DF] pt-3 sm:mt-5 sm:pt-4">
-            <div className="flex items-center justify-between mb-2.5">
+          <div className="mt-4 border-t border-[#EAE7DF] pt-4 sm:mt-5">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] font-bold tracking-wider text-[#657067] uppercase">Social media links</span>
               {profile.socialLinks && profile.socialLinks.length > 0 && (
                 <Link
@@ -490,9 +490,9 @@ export function ProfilePage() {
                 ))}
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-[#D8D2C8] bg-[#FAF8F5] p-2.5 sm:gap-3 sm:rounded-2xl sm:p-3.5 sm:px-4">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="hidden -space-x-1 sm:flex">
+              <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-[#D8D2C8] bg-[#FAF8F5] p-3.5 sm:rounded-2xl sm:p-4 @md:flex-row @md:items-center @md:justify-between">
+                <div className="flex min-w-0 w-full items-center gap-3 @md:w-auto @md:flex-1">
+                  <div className="flex shrink-0 -space-x-1">
                     <span className="flex size-6 items-center justify-center rounded-full bg-[#EAE7DF] text-[#24372C] ring-2 ring-white">
                       <PlatformIcon platform="INSTAGRAM" className="size-3.5" />
                     </span>
@@ -503,15 +503,15 @@ export function ProfilePage() {
                       <PlatformIcon platform="GITHUB" className="size-3.5" />
                     </span>
                   </div>
-                  <div className="text-left">
+                  <div className="min-w-0 flex-1 text-left">
                     <p className="text-xs font-bold text-[#1E2A23]">Connect your social media profiles</p>
-                    <p className="hidden text-[11px] text-[#657067] sm:block">Add your Instagram, LinkedIn, GitHub or portfolio link</p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-[#657067]">Add your Instagram, LinkedIn, GitHub or portfolio link</p>
                   </div>
                 </div>
                 <Link
                   to="/app/profile/edit#social-links"
                   style={{ color: '#F4F1EA', backgroundColor: '#24372C' }}
-                  className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-bold shadow-xs transition hover:bg-[#2F4739] sm:px-3.5"
+                  className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold shadow-xs transition hover:bg-[#2F4739]"
                 >
                   <PlusIcon className="size-3.5" />
                   <span>Add social media link</span>

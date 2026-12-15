@@ -42,13 +42,16 @@ function prepareSocialLink(title: string, url: string, platform: SocialPlatform)
 }
 
 export default function EditProfilePage() {
-  const { profile, updateProfile, addSocialLink, updateSocialLink, toggleSocialLink } = useAuth()
+  const { profile, updateProfile, addSocialLink, updateSocialLink, toggleSocialLink, deactivateAccount } = useAuth()
   const navigate = useNavigate()
   const [draft, setDraft] = useState(profile)
   const [prevProfile, setPrevProfile] = useState(profile)
   const [error, setError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [successMsg, setSuccessMsg] = useState('')
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   // Location detection state
   const [locState, setLocState] = useState<'idle' | 'detecting' | 'success' | 'error'>('idle')
@@ -238,6 +241,21 @@ export default function EditProfilePage() {
       setError(msg)
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const handleDeleteAccount = async () => {
+    setDeleteError('')
+    setIsDeletingAccount(true)
+    try {
+      await deactivateAccount()
+      navigate('/login', {
+        replace: true,
+        state: { notice: 'Your account is now inactive. Sign in anytime to reactivate it.' },
+      })
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : 'Failed to delete account. Please try again.')
+      setIsDeletingAccount(false)
     }
   }
 
@@ -622,6 +640,82 @@ export default function EditProfilePage() {
           </button>
         </div>
       </form>
+
+      {/* Account Deactivation / Delete Section */}
+      <section className="mt-8 rounded-2xl border border-[#FCA5A5] bg-[#FFF8F8] p-4 shadow-sm sm:p-6">
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="min-w-0">
+            <p className="text-[10px] font-black tracking-widest text-[#DC2626] uppercase">Account Access</p>
+            <h2 className="mt-1 text-base font-bold text-[#24372C]">Delete account</h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#657067]">
+              Deleting your account makes your profile inactive and hides your posts and reels from other users. You can reactivate anytime by logging back in.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteError('')
+              setShowDeleteModal(true)
+            }}
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[#FCA5A5] bg-white px-4 text-xs font-bold text-[#DC2626] transition hover:bg-[#FEE2E2]"
+          >
+            <TrashIcon className="size-3.5" />
+            <span>Delete account</span>
+          </button>
+        </div>
+      </section>
+
+      {showDeleteModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-account-title"
+          aria-describedby="delete-account-description"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-xs"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isDeletingAccount) {
+              setShowDeleteModal(false)
+            }
+          }}
+        >
+          <section className="w-full max-w-md rounded-2xl border border-[#D8D2C8] bg-[#FBFAF6] p-6 shadow-2xl">
+            <span className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl bg-[#FEE2E2] text-[#DC2626]">
+              <TrashIcon className="size-5" />
+            </span>
+            <h3 id="delete-account-title" className="text-center text-lg font-bold text-[#24372C]">
+              Delete your account?
+            </h3>
+            <p id="delete-account-description" className="mt-2 text-center text-xs leading-relaxed text-[#657067]">
+              Your profile will be marked as inactive and hidden from search, feeds, and other users. Sign in again anytime if you decide to reactivate it.
+            </p>
+
+            {deleteError && (
+              <p role="alert" className="mt-4 rounded-xl border border-[#FCA5A5] bg-[#FEE2E2] p-3 text-xs font-semibold text-[#DC2626]">
+                {deleteError}
+              </p>
+            )}
+
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                disabled={isDeletingAccount}
+                onClick={() => setShowDeleteModal(false)}
+                className="h-10 cursor-pointer rounded-xl border border-[#D8D2C8] bg-white px-4 text-xs font-bold text-[#24372C] hover:bg-[#F1EEE7] disabled:opacity-50"
+              >
+                Keep account
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingAccount}
+                onClick={handleDeleteAccount}
+                className="h-10 cursor-pointer rounded-xl bg-[#DC2626] px-4 text-xs font-bold text-white hover:bg-[#B91C1C] disabled:opacity-60"
+              >
+                {isDeletingAccount ? 'Deactivating...' : 'Yes, delete account'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }
