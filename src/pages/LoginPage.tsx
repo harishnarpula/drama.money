@@ -1,87 +1,68 @@
-import { useEffect, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context'
 import { api } from '../services/api'
-import { ArrowLeft, CheckIcon, ChevronRight, CommentIcon, HeartIcon, PlayIcon, WalletIcon } from '../components/Icons'
 import { Brand } from '../components/AppShell'
 import { Toast } from '../components/Toast'
+import dramaIcon from '../assets/dramaIcon@3x.png'
+import type { LoginFocus, LoginInput } from './login/login3d'
+import type { SceneHandle } from './landing/landing3d'
+import './login/LoginPage.css'
 
 /*
-  Colours: cream #E6E0D5 and green #24372C (+ light/dark shades of the same two)
-  The page is always exactly one screen tall (h-dvh), so it never scrolls.
-  Form sizes use clamp() with vh.
-  The left picture is different: everything inside it is sized in em, and the font size
-  comes from the picture's own height (cqh), so text, icons and cards always grow and
-  shrink together. The picture is also capped (max-h) so it never gets bigger than the text.
-  Some classes end with "!" so they win over the global a/button/input rules in index.css.
+  Drama.money login page (Dec 2026 redesign, matches the new landing page).
+  Light cream + brand green, with gold, deep teal and blue as calm accents. The left panel has a 3D phone (login/login3d.ts, loaded after paint)
+  that turns towards the form, looks away while you type your password, and shakes on an error.
+  All styles live in login/LoginPage.css under the .lg class. No site header here: the logo sits above the form, and Sign up / Back to home sit below it.
+  The login logic below (validation, API call, token handling, redirects) is unchanged from the previous page.
 */
 
 type LoginMode = 'password' | 'otp'
 // Keep alternate sign-in code available for a future release, but hide it for now.
 const alternateLoginEnabled = false
 
-const label = 'grid gap-[clamp(4px,0.8vh,8px)] text-[13px] font-semibold text-[#24372C]'
-const box = 'flex h-[clamp(40px,6vh,52px)] items-center overflow-hidden rounded-xl border border-[#24372C]/15 bg-white transition focus-within:border-[#24372C] focus-within:shadow-[0_0_0_4px_rgba(36,55,44,0.08)]'
-const input = 'h-full w-full min-w-0 bg-transparent px-4 text-[15px]! text-[#24372C] outline-none placeholder:text-[#24372C]/40 disabled:opacity-60'
-const primary = 'group flex h-[clamp(40px,6vh,52px)] w-full items-center justify-center gap-2 rounded-xl bg-[#24372C] text-[15px]! font-semibold! text-[#F4F1EA]! shadow-[0_14px_30px_-14px_rgba(36,55,44,0.9)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#2F4739]'
-const social = 'flex h-[clamp(38px,5.4vh,48px)] items-center justify-center gap-2.5 rounded-xl border border-[#24372C]/15 bg-white text-[14px]! font-semibold! transition hover:-translate-y-0.5 hover:border-[#24372C]/35'
+const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/* Fades children up when the page opens */
-function Rise({ show, delay = 0, children, className = '' }: { show: boolean; delay?: number; children: ReactNode; className?: string }) {
+function Icon({ name }: { name: string }) {
+  return <svg className="i" aria-hidden="true"><use href={'#lg-' + name} /></svg>
+}
+
+function IconSprite() {
+  const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
   return (
-    <div style={{ transitionDelay: delay + 'ms' }} className={'transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:translate-none motion-reduce:opacity-100 ' + (show ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0') + ' ' + className}>
-      {children}
-    </div>
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+      <symbol id="lg-user" viewBox="0 0 24 24"><circle {...p} cx="12" cy="8" r="4" /><path {...p} d="M4 21a8 8 0 0 1 16 0" /></symbol>
+      <symbol id="lg-lock" viewBox="0 0 24 24"><rect {...p} x="4" y="10" width="16" height="11" rx="3" /><path {...p} d="M8 10V7a4 4 0 0 1 8 0v3" /></symbol>
+      <symbol id="lg-eye" viewBox="0 0 24 24"><path {...p} d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle {...p} cx="12" cy="12" r="3" /></symbol>
+      <symbol id="lg-eyeoff" viewBox="0 0 24 24"><path {...p} d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" /></symbol>
+      <symbol id="lg-arrow" viewBox="0 0 24 24"><path {...p} d="M5 12h14M13 6l6 6-6 6" /></symbol>
+      <symbol id="lg-back" viewBox="0 0 24 24"><path {...p} d="m15 18-6-6 6-6" /></symbol>
+      <symbol id="lg-check" viewBox="0 0 24 24"><path {...p} d="m5 12 5 5L20 7" /></symbol>
+      <symbol id="lg-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z" fill="currentColor" /></symbol>
+      <symbol id="lg-heart" viewBox="0 0 24 24"><path {...p} d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z" /></symbol>
+      <symbol id="lg-wallet" viewBox="0 0 24 24"><path {...p} d="M3 7h16a2 2 0 0 1 2 2v10H5a2 2 0 0 1-2-2zM3 7V6a2 2 0 0 1 2-2h11v3M16 13h5" /></symbol>
+      <symbol id="lg-alert" viewBox="0 0 24 24"><circle {...p} cx="12" cy="12" r="9" /><path {...p} d="M12 7.5v5M12 16.2v.3" /></symbol>
+      <symbol id="lg-caps" viewBox="0 0 24 24"><path {...p} d="M12 4 4 12h4v5h8v-5h4ZM8 20h8" /></symbol>
+    </svg>
   )
 }
 
-/* ---------- Left side picture: built in code, so it is sharp on every screen ---------- */
-type Tone = 'forest' | 'sage' | 'moss'
-const toneBg: Record<Tone, string> = {
-  forest: 'bg-[linear-gradient(160deg,#4E6E5A_0%,#1B2A21_100%)]',
-  sage: 'bg-[linear-gradient(160deg,#A9BCAC_0%,#3E5A49_100%)]',
-  moss: 'bg-[linear-gradient(160deg,#C9BFAE_0%,#4A5A4F_100%)]',
+/* Fades children up when the page opens (CSS animation, turned off for reduced motion) */
+function Rise({ delay = 0, children, className = '' }: { delay?: number; children: ReactNode; className?: string }) {
+  return <div className={'rise ' + className} style={{ animationDelay: delay + 'ms' }}>{children}</div>
 }
-const sceneCards: { tone: Tone; category: string; board: string; handle: string; initials: string; title: string; likes: string }[] = [
-  { tone: 'sage', category: 'Govt exams', board: 'Article 21 → Right to Life', handle: 'lavanya.prep', initials: 'LV', title: 'గ్రూప్ 2 పాలిటీ', likes: '1.9K' },
-  { tone: 'forest', category: 'Interview', board: 'Tell me about yourself', handle: 'srikanth.hr', initials: 'SK', title: 'HR రౌండ్ — మొదటి ప్రశ్న', likes: '2.4K' },
-  { tone: 'moss', category: 'Skills', board: '=VLOOKUP(A2, B:C, 2, 0)', handle: 'ravi.skills', initials: 'RV', title: 'Excel తెలుగులో', likes: '3.1K' },
+
+function FieldError({ id, text }: { id: string; text?: string }) {
+  if (!text) return null
+  return <span id={id} className="err"><Icon name="alert" />{text}</span>
+}
+
+const waiting = [
+  { icon: 'play', tone: 'v', title: 'Jobs and skills reels', text: '1-minute Telugu videos, new every day' },
+  { icon: 'heart', tone: 'c', title: 'Your creator studio', text: 'Uploads, reviews, likes and comments' },
+  { icon: 'wallet', tone: 's', title: 'Earnings to your UPI', text: '₹20–50 for every approved video' },
 ]
-
-/*
-  SceneCard is its own size container. The inner layer sets font-size = 2.8% of the card's height,
-  so 1em is about 12px on a normal card and every em value below grows with the card.
-  (Old px sizes -> em: 7px .58, 8px .67, 9px .75, 10px .83, 12px 1, 16px 1.33, 20px 1.67, 36px 3)
-*/
-function SceneCard({ card, front = false }: { card: (typeof sceneCards)[number]; front?: boolean }) {
-  return (
-    <div className={'relative h-full w-full overflow-hidden rounded-[1.4rem] text-[#F4F1EA] [container-type:size] ' + toneBg[card.tone] + (front ? ' shadow-[0_40px_80px_-30px_rgba(0,0,0,0.75),0_0_0_5px_#17241D]' : ' shadow-[0_30px_60px_-30px_rgba(0,0,0,0.6)]')}>
-      <div style={{ fontSize: '2.8cqh' }} className="absolute inset-0">
-        <span aria-hidden="true" className="absolute -right-[2.7em] -top-[2.7em] size-[10.7em] rounded-full bg-[#F4F1EA]/20 blur-2xl" />
-        {front && <span className="absolute inset-x-[1em] top-[1em] flex gap-[0.33em]">{[1, 0.4, 0.4].map((o, i) => <i key={i} style={{ opacity: o }} className="h-[0.25em] flex-1 rounded-full bg-[#F4F1EA]" />)}</span>}
-        <div className="absolute inset-x-[9%] top-[20%] rounded-[1em] bg-[#F4F1EA]/95 p-[8%] text-[#24372C] shadow-[0_14px_30px_-14px_rgba(0,0,0,0.6)]">
-          <small className="block text-[0.67em] font-bold uppercase tracking-[0.16em] opacity-55">{card.category}</small>
-          <strong className="mt-[0.33em] block text-[1em] font-bold leading-tight">{card.board}</strong>
-          <span className="mt-[0.67em] flex flex-col gap-[0.33em]"><i className="h-[0.33em] w-full rounded-full bg-[#24372C]/12" /><i className="h-[0.33em] w-2/3 rounded-full bg-[#24372C]/12" /></span>
-        </div>
-        <span className="absolute left-1/2 top-[60%] grid size-[3em] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#F4F1EA]/85 text-[#24372C]"><PlayIcon className="ml-[0.17em] size-[1.33em]" /></span>
-        <span className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/65 to-transparent" />
-        <div className="absolute bottom-[18%] right-[0.67em] flex flex-col items-center gap-[0.67em] text-[0.67em] font-semibold">
-          <span className="flex flex-col items-center"><HeartIcon className={'size-[2em] ' + (front ? 'fill-[#F4F1EA]' : '')} />{card.likes}</span>
-          <span className="flex flex-col items-center"><CommentIcon className="size-[2em]" />120</span>
-        </div>
-        <div className="absolute bottom-[1em] left-[1em] right-[3em]">
-          <span className="flex items-center gap-[0.5em] text-[0.75em] font-semibold"><span className="grid size-[2.2em] place-items-center rounded-full bg-[#E6E0D5] text-[0.78em] font-bold text-[#24372C]">{card.initials}</span>@{card.handle}</span>
-          <p lang="te" className="mt-[0.33em] truncate text-[0.83em] font-semibold opacity-90">{card.title}</p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/* Floating badges: font-size comes from the scene's height, everything inside is em */
-const badgeFont = { fontSize: 'clamp(9px, 2.2cqh, 15px)' }
 
 export default function LoginPage() {
   const { isAuthenticated, isInactive, login } = useAuth()
@@ -97,13 +78,62 @@ export default function LoginPage() {
   const [toast, setToast] = useState<string | null>(() => (location.state as { notice?: string } | null)?.notice ?? null)
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
-  const [ready, setReady] = useState(false)
 
-  // Start the opening animation after the first paint
+  // Look and feel only: which field is focused, the Caps Lock hint, and the 3D panel
+  const [focus, setFocus] = useState<LoginFocus>(null)
+  const [capsOn, setCapsOn] = useState(false)
+  const [no3d, setNo3d] = useState(false)
+  const [shake, setShake] = useState(0)
+  const stageRef = useRef<HTMLElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const sceneInput = useRef<LoginInput>({ mouseX: 0, mouseY: 0, focus: null, pulse: 0, loading: false, shake: 0 })
+  const redraw = useRef<() => void>(() => {})
+
+  // Shake the phone each time a new error appears
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setReady(true))
-    return () => cancelAnimationFrame(frame)
-  }, [])
+    if (Object.keys(fieldErrors).length > 0) setShake((n) => n + 1)
+  }, [fieldErrors])
+
+  // Keep the 3D scene's input up to date
+  useEffect(() => {
+    Object.assign(sceneInput.current, { focus, pulse: identifier.length + password.length + phone.length + otp.length, loading, shake })
+    redraw.current()
+  }, [focus, identifier, password, phone, otp, loading, shake])
+
+  // The 3D phone. three.js loads after the page has painted.
+  useEffect(() => {
+    if (isAuthenticated) return
+    const canvas = canvasRef.current, stage = stageRef.current
+    if (!canvas || !stage) return
+    const reduced = reduceMotion()
+    let cancelled = false, raf = 0, visible = true
+    let scene: SceneHandle<LoginInput> | null = null
+    const onMove = (e: PointerEvent) => { sceneInput.current.mouseX = e.clientX / window.innerWidth - 0.5; sceneInput.current.mouseY = e.clientY / window.innerHeight - 0.5 }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting })
+    io.observe(stage)
+    const logo = new Image(); logo.src = dramaIcon
+    const frame = (now: number) => {
+      if (scene && visible && canvas.offsetParent !== null) scene.render(now, sceneInput.current)
+      if (!reduced && !cancelled) raf = requestAnimationFrame(frame)
+    }
+    const once = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame) }
+    import('./login/login3d').then((m) => {
+      if (cancelled) return
+      try { scene = m.createLoginScene(canvas, reduced, logo) } catch { setNo3d(true); return }
+      raf = requestAnimationFrame(frame)
+      if (reduced) { redraw.current = once; window.addEventListener('resize', once); logo.addEventListener('load', once) }
+    }).catch(() => setNo3d(true))
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(raf)
+      redraw.current = () => {}
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('resize', once)
+      io.disconnect()
+      scene?.dispose()
+    }
+  }, [isAuthenticated])
 
   if (isAuthenticated) return <Navigate to={isInactive ? '/account-inactive' : '/app'} replace />
 
@@ -198,139 +228,137 @@ export default function LoginPage() {
     navigate(destination, { replace: true })
   }
 
+  const checkCaps = (event: ReactKeyboardEvent<HTMLInputElement>) => setCapsOn(event.getModifierState?.('CapsLock') ?? false)
+  const onFieldFocus = (f: LoginFocus) => () => setFocus(f)
+  const onFieldBlur = () => { setFocus(null); setCapsOn(false) }
+  const fieldClass = (key: string) => 'field' + (fieldErrors[key] ? ' bad' : '')
+  const describedBy = (key: string, extra?: string) => [fieldErrors[key] ? 'err-' + key : '', extra ?? ''].filter(Boolean).join(' ') || undefined
+
   return (
-    <main className="relative isolate grid h-dvh overflow-hidden bg-[#F4F1EA] text-[#24372C] antialiased lg:grid-cols-[1.05fr_1fr]">
+    <div className="lg-root">
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
-      {/* ================= LEFT: picture panel (large screens) ================= */}
-      <section aria-label="About Drama.Money" className="relative hidden h-full min-h-0 py-[clamp(14px,2.6vh,28px)] pl-[clamp(14px,2.6vh,28px)] lg:block">
-        <div className="group relative h-full overflow-hidden rounded-[1.75rem] bg-[linear-gradient(150deg,#2F4739_0%,#1B2A21_100%)]">
-          <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_right,rgba(230,224,213,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(230,224,213,0.05)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_75%)]" />
-          <div aria-hidden="true" className="absolute -right-24 -top-24 size-96 rounded-full bg-[#4E6E5A]/60 blur-3xl" />
-          <div aria-hidden="true" className="absolute -bottom-32 -left-24 size-96 rounded-full bg-[#3E5A49]/50 blur-3xl" />
 
-          <Rise show={ready} className="absolute inset-x-0 top-0 z-20 flex items-center justify-between p-[clamp(16px,3vh,28px)]">
-            <span className="rounded-2xl bg-[#F4F1EA]/95 px-3 py-2 shadow-lg"><Brand to="/" /></span>
-            <span className="rounded-full border border-[#F4F1EA]/25 bg-[#F4F1EA]/8 px-3.5 py-1.5 text-xs font-semibold text-[#F4F1EA]/90">Jobs &amp; skills in Telugu</span>
-          </Rise>
+      <div className="lg">
+        <IconSprite />
+        <div className="blobs" aria-hidden="true"><i /><i /><i /></div>
 
-          {/* video cards scene: outer box gives the free space, inner box is capped and is the size container */}
-          <div aria-hidden="true" className="absolute inset-x-0 bottom-[33%] top-[13%] [perspective:1400px]">
-            <div className="absolute inset-x-0 top-1/2 mx-auto h-full max-h-[600px] -translate-y-1/2 [container-type:size]">
-              <div className={'absolute left-1/2 top-1/2 aspect-[9/16] h-[82%] -translate-x-1/2 -translate-y-1/2 opacity-80 transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ' + (ready ? '[transform:translateX(-78%)_rotate(-9deg)] group-hover:[transform:translateX(-86%)_rotate(-12deg)]' : '[transform:translateX(0)_rotate(0deg)] opacity-0')}><SceneCard card={sceneCards[0]} /></div>
-              <div className={'absolute left-1/2 top-1/2 aspect-[9/16] h-[82%] -translate-x-1/2 -translate-y-1/2 opacity-80 transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ' + (ready ? '[transform:translateX(78%)_rotate(9deg)] group-hover:[transform:translateX(86%)_rotate(12deg)]' : '[transform:translateX(0)_rotate(0deg)] opacity-0')}><SceneCard card={sceneCards[2]} /></div>
-              <div className={'absolute left-1/2 top-1/2 z-10 aspect-[9/16] h-full -translate-x-1/2 -translate-y-1/2 transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ' + (ready ? 'scale-100 opacity-100 group-hover:-translate-y-[52%]' : 'scale-90 opacity-0')}><SceneCard card={sceneCards[1]} front /></div>
+        <main className="shell">
+          {/* ================= LEFT: 3D panel ================= */}
+          <section className="stage" aria-label="What is waiting for you on Drama.Money" ref={stageRef}>
+            <div className="stage-bg" aria-hidden="true"><i /><i /><i /><i /></div>
 
-              <span style={badgeFont} className={'absolute left-[9%] top-[10%] z-20 flex items-center gap-[0.7em] rounded-[1.2em] bg-[#F4F1EA] px-[1.1em] py-[0.7em] text-[1em] text-[#24372C]/65 shadow-xl transition-all delay-500 duration-700 ' + (ready ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0')}><span className="grid size-[2.5em] place-items-center rounded-[0.7em] bg-[#24372C] text-[#E6E0D5]"><CheckIcon className="size-[1.3em]" /></span><span className="leading-tight"><strong className="block text-[1.1em] text-[#24372C]">Approved</strong>by our team</span></span>
-              <span style={badgeFont} className={'absolute bottom-[8%] right-[8%] z-20 flex items-center gap-[0.7em] rounded-[1.2em] bg-[#F4F1EA] px-[1.1em] py-[0.7em] text-[1em] text-[#24372C]/65 shadow-xl transition-all delay-700 duration-700 ' + (ready ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0')}><span className="grid size-[2.5em] place-items-center rounded-[0.7em] bg-[#24372C] text-[#E6E0D5]"><WalletIcon className="size-[1.3em]" /></span><span className="leading-tight"><strong className="block text-[1.1em] text-[#24372C]">+ ₹40</strong>earned</span></span>
-              <span style={badgeFont} className={'absolute right-[13%] top-[16%] z-20 flex items-center gap-[0.5em] rounded-full bg-[#24372C] px-[1.1em] py-[0.55em] text-[1em] font-semibold text-[#F4F1EA] shadow-xl ring-1 ring-[#F4F1EA]/20 transition-all delay-[900ms] duration-700 ' + (ready ? 'scale-100 opacity-100' : 'scale-75 opacity-0')}><HeartIcon className="size-[1.3em] fill-[#F4F1EA]" />2.4K</span>
+            <div className="stage-copy">
+              <Rise className="brand-m"><Brand to="/" /></Rise>
+              <Rise><span className="tag"><b>Jobs &amp; skills in Telugu</b><span lang="te">ఉద్యోగాలు · స్కిల్స్</span></span></Rise>
+              <Rise delay={90}><h1>Watch, learn and <span className="gt">earn in Telugu.</span></h1></Rise>
+              <Rise delay={170}><p className="lede">Log in to watch short videos on jobs, interviews, exams and skills, share what you know, and get paid for every video our team approves.</p></Rise>
+              <Rise delay={250}>
+                <ul className="waiting">
+                  {waiting.map((w) => (
+                    <li key={w.title}><span className={'ic ' + w.tone}><Icon name={w.icon} /></span><span><strong>{w.title}</strong><small>{w.text}</small></span></li>
+                  ))}
+                </ul>
+              </Rise>
             </div>
-          </div>
 
-          <div className="absolute inset-x-0 bottom-0 z-20 p-[clamp(20px,4.5vh,44px)] text-[#F4F1EA]">
-            <Rise show={ready} delay={150}>
-              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#B9CDBE]"><span className="h-px w-8 bg-[#B9CDBE]" />Learn · Create · Earn</p>
-            </Rise>
-            <Rise show={ready} delay={230}>
-              <h1 className="mt-[clamp(8px,1.6vh,16px)] text-[clamp(26px,min(3vw,5.2vh),44px)] font-bold leading-[1.1] tracking-tight">Your next opportunity<br /><span className="text-[#B9CDBE]">could start here.</span></h1>
-            </Rise>
-            <Rise show={ready} delay={310}>
-              <p className="mt-[clamp(6px,1.4vh,14px)] max-w-md text-[clamp(13px,1.9vh,15px)] leading-relaxed text-[#E6E0D5]/80">Watch useful career videos, share what you know and grow with a community built for Telugu youth.</p>
-            </Rise>
-          </div>
-        </div>
-      </section>
+            <div className="stage-3d" aria-hidden="true">
+              {no3d ? <img className="still" src={dramaIcon} alt="" /> : <canvas ref={canvasRef} />}
+              <span className="note n1"><span className="ic g"><Icon name="check" /></span><span><strong>Video approved</strong>by our team</span></span>
+              <span className="note n2"><span className="ic s"><Icon name="wallet" /></span><span><strong>+ ₹35</strong>added to wallet</span></span>
+              <span className={'peek' + (focus === 'password' && !showPassword ? ' on' : '')}><Icon name="eyeoff" />Looking away while you type</span>
+            </div>
+          </section>
 
-      {/* ================= RIGHT: form ================= */}
-      <section className="relative flex h-full min-h-0 flex-col px-5 py-[clamp(12px,2.6vh,28px)] sm:px-8 lg:px-[clamp(2rem,5vw,5rem)]">
-        <div aria-hidden="true" className="absolute -right-32 -top-32 -z-10 size-[420px] rounded-full bg-[#E6E0D5] blur-3xl" />
+          {/* ================= RIGHT: form ================= */}
+          <section className="side">
+            <div className="card">
+              <Rise className="brand"><Brand to="/" /></Rise>
+              {alternateLoginEnabled && mode === 'otp' && (
+                <Rise>
+                  <button type="button" onClick={switchMode} className="back"><Icon name="back" />Back to password login</button>
+                </Rise>
+              )}
 
-        {/* top bar */}
-        <Rise show={ready} className="flex shrink-0 items-center justify-between gap-3 lg:justify-end">
-          <span className="lg:hidden"><Brand to="/" /></span>
-          <Link to="/" className="inline-flex items-center gap-1.5 text-[13px]! font-semibold! text-[#657067]! transition hover:-translate-x-0.5 hover:text-[#24372C]!"><ArrowLeft className="size-4" />Back to home</Link>
-        </Rise>
+              <Rise delay={60}>
+                <h2>{mode === 'password' ? 'Welcome back' : 'Log in with mobile OTP'}</h2>
+                <p className="sub">{mode === 'password' ? 'Log in with your email or username to keep watching, uploading and earning.' : 'We will send a one-time code to your number.'}</p>
+              </Rise>
 
-        {/* small picture strip on phones and tablets, only when the screen is tall enough */}
-        <Rise show={ready} delay={60} className="mt-4 hidden shrink-0 [@media(min-height:920px)]:max-lg:block">
-          <div aria-hidden="true" className="relative flex h-[clamp(110px,15vh,170px)] items-center justify-center gap-3 overflow-hidden rounded-2xl bg-[linear-gradient(150deg,#2F4739,#1B2A21)] py-4">
-            {sceneCards.map((card, i) => <div key={card.handle} className={'aspect-[9/16] h-full ' + (i === 1 ? 'z-10' : 'opacity-80 ' + (i === 0 ? 'rotate-[-6deg]' : 'rotate-[6deg]'))}><SceneCard card={card} front={i === 1} /></div>)}
-          </div>
-        </Rise>
-
-        {/* form */}
-        <div className="mx-auto flex min-h-0 w-full max-w-[420px] flex-1 flex-col justify-center-safe py-[clamp(8px,2vh,24px)]">
-          {alternateLoginEnabled && mode === 'otp' && (
-            <Rise show={ready}>
-              <button type="button" onClick={switchMode} className="mb-[clamp(10px,2.2vh,22px)] inline-flex items-center gap-1.5 text-[13px]! font-semibold! text-[#657067]! transition hover:-translate-x-0.5 hover:text-[#24372C]!"><ArrowLeft className="size-4" />Back to password login</button>
-            </Rise>
-          )}
-
-          <Rise show={ready} delay={80}>
-            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#4E6E5A]"><span className="h-px w-8 bg-[#4E6E5A]" />Welcome back</p>
-            <h2 className="mt-[clamp(6px,1.2vh,12px)] text-[clamp(24px,min(2.6vw,4.4vh),34px)] font-bold leading-tight tracking-tight">{mode === 'password' ? 'Log in to Drama.Money' : 'Log in with mobile OTP'}</h2>
-            <p className="mt-[clamp(4px,0.8vh,8px)] text-[clamp(13px,1.9vh,15px)] text-[#24372C]/65">{mode === 'password' ? 'Use your email address or username to continue.' : 'We will send a one-time code to your number.'}</p>
-          </Rise>
-
-          <Rise show={ready} delay={160}>
-            {mode === 'password' ? (
-              <form onSubmit={handlePasswordLogin} noValidate className="mt-[clamp(14px,3vh,30px)] grid gap-[clamp(10px,1.8vh,16px)]">
-                <label className={label}>Email address or username
-                  <span className={box + (fieldErrors.identifier ? ' border-[#dc2626]! ring-2 ring-[#dc2626]/10' : '')}>
-                    <input value={identifier} onChange={(event) => { setIdentifier(event.target.value); clearError('identifier') }} autoComplete="username" placeholder="you@example.com or username" className={input} />
-                  </span>
-                  {fieldErrors.identifier && <span className="text-[11.5px] font-semibold text-[#dc2626]">{fieldErrors.identifier}</span>}
-                </label>
-                <label className={label}>
-                  <span className="flex items-center justify-between"><span>Password</span><Link to="/forgot-password" className="text-[12px]! font-semibold! text-[#4E6E5A]! hover:underline">Forgot password?</Link></span>
-                  <span className={box + (fieldErrors.password ? ' border-[#dc2626]! ring-2 ring-[#dc2626]/10' : '')}>
-                    <input type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => { setPassword(event.target.value); clearError('password') }} autoComplete="current-password" placeholder="Enter your password" className={input} />
-                    <button type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="mr-1.5 shrink-0 rounded-lg px-3 py-1.5 text-[12px]! font-semibold! text-[#24372C]/70! transition hover:bg-[#E6E0D5]">{showPassword ? 'Hide' : 'Show'}</button>
-                  </span>
-                  {fieldErrors.password && <span className="text-[11.5px] font-semibold text-[#dc2626]">{fieldErrors.password}</span>}
-                </label>
-                <button type="submit" disabled={loading} className={primary + ' mt-[clamp(2px,0.6vh,6px)]'}><span>{loading ? 'Logging in...' : 'Log in'}</span><ChevronRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" /></button>
-              </form>
-            ) : (
-              <form onSubmit={handleOtpLogin} noValidate className="mt-[clamp(14px,3vh,30px)] grid gap-[clamp(10px,1.8vh,16px)]">
-                <label className={label}>Mobile number
-                  <span className={box + (fieldErrors.phone ? ' border-[#dc2626]! ring-2 ring-[#dc2626]/10' : '')}>
-                    <span className="flex h-full items-center border-r border-[#24372C]/12 bg-[#F4F1EA] px-3.5 text-[14px] font-semibold">+91</span>
-                    <input inputMode="numeric" autoComplete="tel-national" value={phone} disabled={otpSent} onChange={(event) => { setPhone(event.target.value.replace(/\D/g, '').slice(0, 10)); clearError('phone') }} placeholder="10-digit number" className={input} />
-                  </span>
-                  {fieldErrors.phone && <span className="text-[11.5px] font-semibold text-[#dc2626]">{fieldErrors.phone}</span>}
-                </label>
-                {otpSent && (
-                  <label className={label}>6-digit OTP
-                    <span className={box + (fieldErrors.otp ? ' border-[#dc2626]! ring-2 ring-[#dc2626]/10' : '')}><input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => { setOtp(event.target.value.replace(/\D/g, '').slice(0, 6)); clearError('otp') }} placeholder="• • • • • •" className={input + ' text-center text-lg! font-bold! tracking-[0.5em]'} /></span>
-                    {fieldErrors.otp && <span className="text-[11.5px] font-semibold text-[#dc2626]">{fieldErrors.otp}</span>}
-                  </label>
+              <Rise delay={140}>
+                {mode === 'password' ? (
+                  <form onSubmit={handlePasswordLogin} noValidate className="form">
+                    <div className={fieldClass('identifier')}>
+                      <label htmlFor="login-identifier">Email address or username</label>
+                      <span className="box">
+                        <Icon name="user" />
+                        <input id="login-identifier" value={identifier} onChange={(event) => { setIdentifier(event.target.value); clearError('identifier') }} onFocus={onFieldFocus('id')} onBlur={onFieldBlur} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="you@example.com or username" aria-invalid={!!fieldErrors.identifier} aria-describedby={describedBy('identifier')} />
+                      </span>
+                      <FieldError id="err-identifier" text={fieldErrors.identifier} />
+                    </div>
+                    <div className={fieldClass('password')}>
+                      <span className="row"><label htmlFor="login-password">Password</label><Link to="/forgot-password" className="link">Forgot password?</Link></span>
+                      <span className="box">
+                        <Icon name="lock" />
+                        <input id="login-password" type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => { setPassword(event.target.value); clearError('password') }} onFocus={onFieldFocus('password')} onBlur={onFieldBlur} onKeyDown={checkCaps} onKeyUp={checkCaps} autoComplete="current-password" placeholder="Enter your password" aria-invalid={!!fieldErrors.password} aria-describedby={describedBy('password', capsOn ? 'caps-note' : undefined)} />
+                        <button type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="eye"><Icon name={showPassword ? 'eyeoff' : 'eye'} /><span>{showPassword ? 'Hide' : 'Show'}</span></button>
+                      </span>
+                      {capsOn && <span id="caps-note" className="hint"><Icon name="caps" />Caps Lock is on</span>}
+                      <FieldError id="err-password" text={fieldErrors.password} />
+                    </div>
+                    <button type="submit" disabled={loading} aria-busy={loading} className="btn go">
+                      {loading ? <><span className="spin" aria-hidden="true" />Logging in...</> : <>Log in<span className="arr"><Icon name="arrow" /></span></>}
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleOtpLogin} noValidate className="form">
+                    <div className={fieldClass('phone')}>
+                      <label htmlFor="login-phone">Mobile number</label>
+                      <span className="box">
+                        <span className="cc">+91</span>
+                        <input id="login-phone" inputMode="numeric" autoComplete="tel-national" value={phone} disabled={otpSent} onChange={(event) => { setPhone(event.target.value.replace(/\D/g, '').slice(0, 10)); clearError('phone') }} onFocus={onFieldFocus('id')} onBlur={onFieldBlur} placeholder="10-digit number" aria-invalid={!!fieldErrors.phone} aria-describedby={describedBy('phone')} />
+                      </span>
+                      <FieldError id="err-phone" text={fieldErrors.phone} />
+                    </div>
+                    {otpSent && (
+                      <div className={fieldClass('otp')}>
+                        <label htmlFor="login-otp">6-digit OTP</label>
+                        <span className="box"><input id="login-otp" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => { setOtp(event.target.value.replace(/\D/g, '').slice(0, 6)); clearError('otp') }} onFocus={onFieldFocus('password')} onBlur={onFieldBlur} placeholder="• • • • • •" className="otp" aria-invalid={!!fieldErrors.otp} aria-describedby={describedBy('otp')} /></span>
+                        <FieldError id="err-otp" text={fieldErrors.otp} />
+                      </div>
+                    )}
+                    <button type="submit" className="btn go">{otpSent ? 'Verify & log in' : 'Send OTP'}<span className="arr"><Icon name="arrow" /></span></button>
+                  </form>
                 )}
-                <button type="submit" className={primary + ' mt-[clamp(2px,0.6vh,6px)]'}><span>{otpSent ? 'Verify & log in' : 'Send OTP'}</span><ChevronRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" /></button>
-              </form>
-            )}
-          </Rise>
+              </Rise>
 
-          {alternateLoginEnabled && mode === 'password' && (
-            <Rise show={ready} delay={240}>
-              <div className="my-[clamp(10px,2.2vh,22px)] flex items-center gap-3 text-[12px] text-[#24372C]/45 before:h-px before:flex-1 before:bg-[#24372C]/12 after:h-px after:flex-1 after:bg-[#24372C]/12"><span>or continue with</span></div>
-              <div className="grid grid-cols-2 gap-3">
-                <button type="button" onClick={handleDemoSocialLogin} className={social}><span className="grid size-6 place-items-center rounded-full border border-[#24372C]/15 text-[13px] font-extrabold">G</span>Google</button>
-                <button type="button" onClick={handleDemoSocialLogin} className={social}><span className="grid size-6 place-items-center rounded-full bg-[#24372C] text-[13px] font-extrabold text-[#E6E0D5]">f</span>Facebook</button>
-              </div>
-              <button type="button" onClick={switchMode} className="group mt-[clamp(6px,1.2vh,12px)] flex w-full items-center justify-center gap-1.5 rounded-xl py-[clamp(6px,1vh,10px)] text-[13px]! font-semibold! text-[#3E5A49]! transition hover:bg-[#E6E0D5]/60">Use mobile number &amp; OTP instead <ChevronRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" /></button>
-            </Rise>
-          )}
+              {alternateLoginEnabled && mode === 'password' && (
+                <Rise delay={200}>
+                  <div className="or"><span>or continue with</span></div>
+                  <div className="socials">
+                    <button type="button" onClick={handleDemoSocialLogin} className="btn line"><span className="soc">G</span>Google</button>
+                    <button type="button" onClick={handleDemoSocialLogin} className="btn line"><span className="soc dark">f</span>Facebook</button>
+                  </div>
+                  <button type="button" onClick={switchMode} className="alt">Use mobile number &amp; OTP instead <Icon name="arrow" /></button>
+                </Rise>
+              )}
 
-          <Rise show={ready} delay={320}>
-            <p className="mt-[clamp(10px,2vh,22px)] text-center text-[14px] text-[#24372C]/65">New to Drama.Money? <Link to="/register" className="font-semibold! text-[#24372C]! underline-offset-4 hover:underline">Create an account</Link></p>
-          </Rise>
-        </div>
+              <Rise delay={220}>
+                <div className="or"><span>New to Drama.Money?</span></div>
+                <Link to="/register" className="btn line">Create a free account</Link>
+                <ul className="meta">
+                  <li><Icon name="check" />Free to join</li><li><Icon name="check" />Ages 18–24</li><li><Icon name="check" />Telangana &amp; AP</li>
+                </ul>
+                <div className="home-wrap"><Link to="/" className="home"><Icon name="back" />Back to home</Link></div>
+              </Rise>
+            </div>
 
-        <footer className="flex shrink-0 items-center justify-between gap-3 text-[11px] text-[#24372C]/45">
-          <span>© 2026 Drama.Money</span>
-          <span className="hidden sm:inline">Help · Safety · తెలుగు</span>
-        </footer>
-      </section>
-    </main>
+            <footer className="foot">
+              <span>© 2026 Drama.Money</span>
+              <Link to="/privacy">Privacy policy</Link>
+            </footer>
+          </section>
+        </main>
+      </div>
+    </div>
   )
 }

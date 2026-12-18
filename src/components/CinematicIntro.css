@@ -1,0 +1,123 @@
+/* Drama.money welcome intro. Every class starts with di- so nothing leaks into the rest of the site. */
+
+/* Telugu font shipped with the app (Anek Telugu, SIL Open Font License), so it never depends on Google Fonts. */
+@font-face { font-family: 'Drama Telugu'; font-style: normal; font-display: swap; font-weight: 100 800;
+  src: url('../assets/fonts/anek-telugu-telugu-wght-normal.woff2') format('woff2-variations'), url('../assets/fonts/anek-telugu-telugu-wght-normal.woff2') format('woff2');
+  unicode-range: U+0951-0952, U+0964-0965, U+0C00-0C7F, U+1CDA, U+1CF2, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Drama Telugu'; font-style: normal; font-display: swap; font-weight: 100 800;
+  src: url('../assets/fonts/anek-telugu-latin-ext-wght-normal.woff2') format('woff2-variations'), url('../assets/fonts/anek-telugu-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Drama Telugu'; font-style: normal; font-display: swap; font-weight: 100 800;
+  src: url('../assets/fonts/anek-telugu-latin-wght-normal.woff2') format('woff2-variations'), url('../assets/fonts/anek-telugu-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+.di-stage {
+  --di-bg: #03110a;
+  --di-leaf: #46c27a;
+  --di-gold: #e9b949;
+  --di-gold2: #fff1c2;
+  --di-cream: #fbf6e9;
+  --di-mute: #a9c7b5;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--di-cream);
+  font-family: 'Drama Telugu', 'Noto Sans Telugu', 'Nirmala UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: radial-gradient(60% 55% at 62% 52%, #0f4a2b 0%, #06200f 45%, var(--di-bg) 80%);
+  transition: opacity 0.4s ease;
+  user-select: none;
+}
+.di-stage * { box-sizing: border-box; min-width: 0; }
+.di-stage p, .di-stage h1, .di-stage h2 { margin: 0; }
+.di-stage.di-exit { opacity: 0; }
+@media (max-width: 700px) {
+  .di-stage { background: radial-gradient(90% 50% at 50% 68%, #0f4a2b 0%, #06200f 50%, var(--di-bg) 85%); }
+}
+
+.di-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+
+/* calm light: three soft glows drifting slowly */
+.di-glow { position: absolute; z-index: 0; border-radius: 50%; filter: blur(60px); pointer-events: none; opacity: 0.55; }
+.di-g1 { width: 46vmax; height: 46vmax; left: 52%; top: 18%; background: radial-gradient(circle, rgba(31, 138, 76, 0.55), transparent 65%); animation: di-drift 14s ease-in-out infinite alternate; }
+.di-g2 { width: 34vmax; height: 34vmax; left: 68%; top: 52%; background: radial-gradient(circle, rgba(233, 185, 73, 0.22), transparent 65%); animation: di-drift 17s ease-in-out infinite alternate-reverse; }
+.di-g3 { width: 40vmax; height: 40vmax; left: -8%; top: -12%; background: radial-gradient(circle, rgba(70, 194, 122, 0.16), transparent 65%); animation: di-drift 20s ease-in-out infinite alternate; }
+@keyframes di-drift { to { transform: translate(-6vmax, 4vmax) scale(1.12); } }
+
+.di-sweep { position: absolute; left: -10%; right: -10%; top: 50%; height: 2px; background: linear-gradient(90deg, transparent, var(--di-gold2), transparent); box-shadow: 0 0 18px var(--di-gold); z-index: 2; opacity: 0; transform: scaleX(0); }
+.di-ring { position: absolute; left: var(--rx, 50%); top: var(--ry, 50%); width: 40vmin; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--di-gold); box-shadow: 0 0 60px rgba(233, 185, 73, 0.6), inset 0 0 40px rgba(233, 185, 73, 0.4); z-index: 2; opacity: 0; pointer-events: none; }
+.di-flash { position: absolute; inset: 0; background: radial-gradient(circle at var(--rx, 50%) var(--ry, 50%), rgba(255, 241, 194, 0.7), rgba(233, 185, 73, 0.2) 25%, transparent 55%); z-index: 2; opacity: 0; pointer-events: none; }
+.di-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(80% 75% at 50% 50%, transparent 50%, rgba(0, 0, 0, 0.7) 100%); z-index: 3; }
+
+.di-pop { position: absolute; z-index: 4; display: flex; align-items: center; gap: 6px; padding: 8px 14px 5px; border-radius: 99px; font-weight: 800; font-size: clamp(13px, 1.5vw, 17px); white-space: nowrap; background: linear-gradient(135deg, var(--di-gold2), var(--di-gold)); color: #2a1d00; box-shadow: 0 10px 30px rgba(233, 185, 73, 0.45); opacity: 0; pointer-events: none; }
+.di-pop.di-light { background: rgba(20, 30, 24, 0.65); color: #fff; backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); }
+.di-pop svg { width: 1.1em; height: 1.1em; }
+
+/* copy column */
+.di-copy { position: absolute; z-index: 6; left: max(7vw, 28px); top: 50%; transform: translateY(-50%); width: min(38vw, 520px); display: grid; pointer-events: none; }
+.di-pn { grid-area: 1 / 1; display: grid; gap: 14px; align-content: center; }
+.di-pn > * { opacity: 0; transform: translateY(-10px); transition: opacity 0.22s ease, transform 0.25s ease; }
+.di-pn.di-on > * { opacity: 1; transform: none; transition: opacity 0.5s ease 0.25s, transform 0.6s cubic-bezier(0.2, 1, 0.3, 1) 0.25s; }
+.di-pn.di-on > *:nth-child(2) { transition-delay: 0.33s; }
+.di-pn.di-on > *:nth-child(3) { transition-delay: 0.41s; }
+.di-pn.di-on > *:nth-child(4) { transition-delay: 0.5s; }
+.di-k { font-size: 15px; font-weight: 700; color: var(--di-gold); }
+.di-h { font-size: clamp(28px, 2.9vw, 46px); font-weight: 800; line-height: 1.3; letter-spacing: -0.01em; text-shadow: 0 6px 30px rgba(0, 0, 0, 0.5); }
+.di-s { font-size: clamp(15px, 1.1vw, 18px); color: var(--di-mute); line-height: 1.55; max-width: 40ch; }
+.di-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.di-chips span { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px 5px; border-radius: 99px; font-size: 14px; font-weight: 700; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); }
+.di-chips svg { width: 15px; height: 15px; color: var(--di-leaf); }
+.di-big { font-size: clamp(46px, 4.6vw, 78px); font-weight: 800; line-height: 1.22; }
+.di-big b { background: linear-gradient(100deg, var(--di-gold2), var(--di-gold) 45%, #c98a1c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* brand lockup (its top is set from script, right under the 3D logo) */
+.di-brand { position: absolute; z-index: 6; left: 0; right: 0; top: 50%; display: grid; justify-items: center; text-align: center; gap: clamp(10px, 1.8vh, 18px); padding: 0 20px; pointer-events: none; }
+.di-brand > * { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.2, 1, 0.3, 1); }
+.di-brand.di-on { pointer-events: auto; }
+.di-brand.di-on > * { opacity: 1; transform: none; }
+.di-brand.di-on > *:nth-child(2) { transition-delay: 0.25s; }
+.di-brand.di-on > *:nth-child(3) { transition-delay: 0.4s; }
+.di-brand.di-on > *:nth-child(4) { transition-delay: 0.55s; }
+.di-icon { display: none; width: 96px; }
+.di-mark { position: relative; width: clamp(220px, min(44vw, 52vh), 500px); line-height: 0; }
+.di-mark img { width: 100%; display: block; }
+.di-mark::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255, 250, 225, 0.85) 50%, transparent 65%); background-size: 300% 100%; background-position: 100% 0; -webkit-mask: var(--di-wordmark) center / 100% 100% no-repeat; mask: var(--di-wordmark) center / 100% 100% no-repeat; transition: background-position 1.5s ease 0.5s; }
+.di-brand.di-on .di-mark::after { background-position: 0 0; }
+.di-tag1 { font-size: clamp(19px, 2.4vw, 28px); font-weight: 700; }
+.di-tag2 { font-size: clamp(14px, 1.4vw, 17px); color: var(--di-mute); margin-top: -4px; }
+.di-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 6px; }
+.di-btn { font: inherit; font-weight: 800; font-size: 17px; border: 0; cursor: pointer; border-radius: 99px; padding: 15px 28px 12px; min-height: 48px; display: inline-flex; align-items: center; gap: 10px; transition: transform 0.2s ease; }
+.di-btn:hover { transform: translateY(-2px); }
+.di-go { background: linear-gradient(135deg, var(--di-gold2), var(--di-gold)); color: #231800; box-shadow: 0 14px 40px rgba(233, 185, 73, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+.di-ghost { background: rgba(255, 255, 255, 0.08); color: var(--di-cream); border: 1px solid rgba(255, 255, 255, 0.18); }
+.di-btn svg { width: 18px; height: 18px; }
+
+/* top: story bars and controls */
+.di-top { position: absolute; left: 0; right: 0; top: 0; z-index: 15; padding: max(12px, env(safe-area-inset-top)) 16px 0; display: grid; gap: 10px; }
+.di-segs { display: flex; gap: 5px; }
+.di-segs i { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); overflow: hidden; position: relative; }
+.di-segs b { position: absolute; inset: 0; background: linear-gradient(90deg, var(--di-leaf), var(--di-gold)); transform-origin: left; transform: scaleX(0); }
+.di-ctl { display: flex; justify-content: flex-end; gap: 8px; }
+.di-chip { font: inherit; font-size: 14px; font-weight: 700; color: var(--di-cream); background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); backdrop-filter: blur(12px); border-radius: 99px; padding: 10px 16px 7px; min-height: 44px; min-width: 44px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.di-chip svg { width: 16px; height: 16px; }
+.di-chip:focus-visible, .di-btn:focus-visible { outline: 3px solid var(--di-gold); outline-offset: 3px; }
+
+@media (max-width: 700px) {
+  .di-copy { left: 16px; right: 16px; width: auto; top: 112px; transform: none; text-align: center; }
+  .di-pn { justify-items: center; align-content: start; }
+  .di-chips { justify-content: center; }
+  .di-h { font-size: clamp(24px, 6.6vw, 34px); line-height: 1.3; }
+  .di-s { font-size: 15px; }
+  .di-big { font-size: clamp(42px, 12vw, 58px); }
+}
+
+/* no WebGL: show the brand screen with the flat logo */
+.di-nogl .di-brand { top: 22% !important; pointer-events: auto; }
+.di-nogl .di-brand > * { opacity: 1; transform: none; }
+.di-nogl .di-icon { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .di-glow { animation: none; }
+}

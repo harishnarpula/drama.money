@@ -1,402 +1,349 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import dramaIcon from '../assets/dramaIcon.png'
-import dramaLogo from '../assets/drama-logo.png'
-import { createCinematicIntroScene, INTRO_TOTAL_SECONDS } from './intro/introScene3D'
+import type { CSSProperties } from 'react'
+import { useNavigate } from 'react-router-dom'
+import dramaIconHiRes from '../assets/dramaIcon@3x.png'
+import wordmarkLight from '../assets/drama-wordmark-light.png'
+import { createCinematicIntroScene, easeOut, INTRO_CHAPTERS, INTRO_TOTAL_SECONDS, seg } from './intro/introScene3D'
 import type { IntroController } from './intro/introScene3D'
-
-interface SceneMeta {
-  id: number
-  start: number
-  end: number
-  label: string
-  eyebrow: string
-  headline: string
-  subline: string
-  note: string
-}
-
-const SCENES: SceneMeta[] = [
-  {
-    id: 1,
-    start: 0,
-    end: 2.8,
-    label: 'Watch',
-    eyebrow: 'STEP 1 OF 3',
-    headline: 'Learn something useful.',
-    subline: 'Watch short Telugu videos about jobs, interviews, exams and practical skills.',
-    note: 'Made for quick, focused learning',
-  },
-  {
-    id: 2,
-    start: 2.8,
-    end: 5.6,
-    label: 'Share',
-    eyebrow: 'STEP 2 OF 3',
-    headline: 'Share what you know.',
-    subline: 'Record a clear tip, upload it in minutes and help another learner move forward.',
-    note: 'Simple upload and transparent review',
-  },
-  {
-    id: 3,
-    start: 5.6,
-    end: 8.4,
-    label: 'Earn',
-    eyebrow: 'STEP 3 OF 3',
-    headline: 'Grow with your content.',
-    subline: 'Useful videos that pass review can unlock creator rewards and genuine engagement.',
-    note: 'Eligibility and review rules always apply',
-  },
-  {
-    id: 4,
-    start: 8.4,
-    end: 10.8,
-    label: 'Start',
-    eyebrow: 'YOUR FEED, WITH A PURPOSE',
-    headline: 'Turn every scroll into progress.',
-    subline: 'Discover useful Telugu reels, follow creators you trust and share skills of your own.',
-    note: 'Jobs · Skills · Real creators',
-  },
-  {
-    id: 5,
-    start: 10.8,
-    end: INTRO_TOTAL_SECONDS,
-    label: 'Launch',
-    eyebrow: '',
-    headline: '',
-    subline: '',
-    note: '',
-  },
-]
+import './CinematicIntro.css'
 
 interface CinematicIntroProps {
+  /** Mount the landing page underneath (called as the brand screen starts). */
   onRevealSite: () => void
+  /** Close the intro. */
   onFinish: () => void
 }
 
-function getSceneIndex(t: number) {
-  const idx = SCENES.findIndex((s) => t >= s.start && t < s.end)
-  return idx >= 0 ? idx : SCENES.length - 1
-}
+const T_END = INTRO_TOTAL_SECONDS
+const BRAND_AT = 12.75
+
+/* Each copy panel shows between its start and end second. */
+const PANELS: Array<{ a: number; b: number }> = [
+  { a: 2.15, b: 4.55 },
+  { a: 4.75, b: 7.5 },
+  { a: 7.7, b: 10.5 },
+  { a: 10.75, b: 12.5 },
+]
+
+/* Pop-ups: text, left %, top %, start second, light style. On phones they move under the copy. */
+const POPS: Array<[string, number, number, number, boolean]> = [
+  ['+₹40 earned', 58, 22, 2.7, false],
+  ['2.4K', 88, 30, 3.0, true],
+  ['New follower', 62, 74, 3.35, true],
+  ['+₹25 earned', 86, 64, 3.7, false],
+  ['+₹50 approved', 60, 24, 8.3, false],
+  ['1.2K', 88, 40, 8.8, true],
+  ['Bonus unlocked', 64, 76, 9.4, false],
+]
+
+const TOPICS = ['Interview tips', 'Govt exams', 'Resume', 'Excel & SQL', 'Private jobs', 'Freshers']
+const PROMISES = ['Free to join', 'Real people, real skills', 'No movies, politics or ads', 'Safe and reviewed']
+
+const Tick = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+)
+const Heart = () => (
+  <svg viewBox="0 0 24 24" fill="#ff5e7e" aria-hidden="true">
+    <path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" />
+  </svg>
+)
+const Rupee = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9 8h6M9 11h6M13 11c0 3-2 4-4 4l5 4" />
+  </svg>
+)
+const Arrow = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+)
+
+const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function CinematicIntro({ onRevealSite, onFinish }: CinematicIntroProps) {
+  const navigate = useNavigate()
   const stageRef = useRef<HTMLDivElement>(null)
-  const controllerRef = useRef<IntroController | null>(null)
-  const barRefs = useRef<(HTMLSpanElement | null)[]>([])
-  const elapsedRef = useRef(0)
-  const completedRef = useRef(false)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const brandRef = useRef<HTMLElement>(null)
+  const sweepRef = useRef<HTMLDivElement>(null)
+  const ringRef = useRef<HTMLDivElement>(null)
+  const flashRef = useRef<HTMLDivElement>(null)
+  const panelRefs = useRef<(HTMLElement | null)[]>([])
+  const barRefs = useRef<(HTMLElement | null)[]>([])
+  const popRefs = useRef<(HTMLDivElement | null)[]>([])
+
+  const timeRef = useRef(prefersReducedMotion() ? T_END : 0)
+  const pausedRef = useRef(false)
   const revealedRef = useRef(false)
+  const endedRef = useRef(false)
+  const finishedRef = useRef(false)
+  const callbacks = useRef({ onRevealSite, onFinish })
+  callbacks.current = { onRevealSite, onFinish }
 
-  const [sceneIdx, setSceneIdx] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [ended, setEnded] = useState(false)
   const [exiting, setExiting] = useState(false)
-  const [webglReady, setWebglReady] = useState(true)
+  const [noWebGL, setNoWebGL] = useState(false)
 
-  const updateProgressBars = useCallback((t: number) => {
-    for (let i = 0; i < 4; i++) {
-      const el = barRefs.current[i]
-      if (!el) continue
-      const s = SCENES[i]
-      const fill = Math.min(1, Math.max(0, (t - s.start) / (s.end - s.start)))
-      el.style.transform = `scaleX(${fill})`
+  const reveal = useCallback(() => {
+    if (revealedRef.current) return
+    revealedRef.current = true
+    callbacks.current.onRevealSite()
+  }, [])
+
+  /* Close the intro, then optionally go to another page. */
+  const finish = useCallback(
+    (to?: string) => {
+      if (finishedRef.current) return
+      finishedRef.current = true
+      reveal()
+      setExiting(true)
+      window.setTimeout(() => {
+        callbacks.current.onFinish()
+        if (to) navigate(to)
+      }, 400)
+    },
+    [navigate, reveal],
+  )
+
+  /* Skip jumps to the brand screen; once there, the same button enters the site. */
+  const skip = useCallback(() => {
+    if (endedRef.current) finish()
+    else timeRef.current = T_END
+  }, [finish])
+
+  const replay = useCallback(() => {
+    timeRef.current = 0
+    endedRef.current = false
+    setEnded(false)
+    pausedRef.current = false
+    setPaused(false)
+  }, [])
+
+  const togglePause = useCallback(() => {
+    pausedRef.current = !pausedRef.current
+    setPaused(pausedRef.current)
+  }, [])
+
+  /* The HTML layer: copy panels, story bars, gold sweep, ring flash and pop-ups, all from the clock. */
+  const drawOverlay = useCallback((t: number) => {
+    PANELS.forEach((p, i) => panelRefs.current[i]?.classList.toggle('di-on', t >= p.a && t < p.b))
+    brandRef.current?.classList.toggle('di-on', t >= BRAND_AT)
+    INTRO_CHAPTERS.forEach(([a, b], i) => {
+      const bar = barRefs.current[i]
+      if (bar) bar.style.transform = `scaleX(${seg(t, a, b)})`
+    })
+    const sweep = sweepRef.current
+    if (sweep) {
+      const s = seg(t, 0.15, 1.15)
+      sweep.style.opacity = String(s > 0 && s < 1 ? Math.sin(s * Math.PI) : 0)
+      sweep.style.transform = `scaleX(${easeOut(s)})`
+    }
+    const narrow = window.innerWidth / window.innerHeight < 1
+    POPS.forEach(([, left, top, at], i) => {
+      const el = popRefs.current[i]
+      if (!el) return
+      const k = seg(t, at, at + 1.5)
+      el.style.left = (narrow ? (i % 2 ? 72 : 28) : left) + '%'
+      el.style.top = (narrow ? (at < 5 ? 52 + (i % 4) * 9 : 54 + (i - 4) * 10) : top) + '%'
+      el.style.opacity = String(k <= 0 || k >= 1 ? 0 : k < 0.18 ? k / 0.18 : k > 0.75 ? 1 - (k - 0.75) / 0.25 : 1)
+      el.style.transform = `translate(-50%,0) translateY(${-28 * k}px) scale(${0.5 + 0.5 * Math.min(1, k / 0.18)})`
+    })
+    const rx = narrow ? '50%' : '72%'
+    const ry = narrow ? '66%' : '48%'
+    for (const el of [ringRef.current, flashRef.current]) {
+      el?.style.setProperty('--rx', rx)
+      el?.style.setProperty('--ry', ry)
+    }
+    const ring = ringRef.current
+    if (ring) {
+      const r = seg(t, 1.15, 2.2)
+      ring.style.opacity = String(r > 0 && r < 1 ? 1 - r : 0)
+      ring.style.transform = `translate(-50%,-50%) scale(${0.15 + 4.3 * easeOut(r)})`
+    }
+    const flash = flashRef.current
+    if (flash) {
+      const f = seg(t, 1.2, 2)
+      flash.style.opacity = String(f > 0 && f < 1 ? Math.sin(f * Math.PI) * (1 - f * 0.3) : 0)
     }
   }, [])
 
-  const finishIntro = useCallback(() => {
-    if (completedRef.current) return
-    completedRef.current = true
-    if (!revealedRef.current) {
-      revealedRef.current = true
-      onRevealSite()
-    }
-    setExiting(true)
-    window.setTimeout(() => {
-      onFinish()
-    }, 420)
-  }, [onFinish, onRevealSite])
-
+  /* Lock page scroll while the intro is open; Escape closes it. */
   useEffect(() => {
-    const prevOverflow = document.body.style.overflow
+    const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') finish()
+    }
+    window.addEventListener('keydown', onKey)
     return () => {
-      document.body.style.overflow = prevOverflow
+      document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
     }
-  }, [])
+  }, [finish])
 
+  /* Build the 3D scene once the Telugu font (bundled in assets/fonts) is ready (the reel cards and phone screen draw text). */
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        finishIntro()
+    const stage = stageRef.current
+    const canvas = canvasRef.current
+    if (!stage || !canvas) return
+    let disposed = false
+    let raf = 0
+    let controller: IntroController | null = null
+    let observer: ResizeObserver | null = null
+    const reduce = prefersReducedMotion()
+
+    const boot = () => {
+      if (disposed) return
+      controller = createCinematicIntroScene(canvas, dramaIconHiRes)
+      if (!controller) {
+        setNoWebGL(true)
+        endedRef.current = true
+        setEnded(true)
+        reveal()
+        drawOverlay(T_END)
+        return
       }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [finishIntro])
+      const fit = () => {
+        if (!controller) return
+        const rect = stage.getBoundingClientRect()
+        controller.resize(rect.width, rect.height)
+        const brand = brandRef.current
+        if (brand) brand.style.top = controller.layoutBrand(brand.offsetHeight) + 'px'
+      }
+      fit()
+      observer = new ResizeObserver(fit)
+      observer.observe(stage)
 
-  useEffect(() => {
-    const host = stageRef.current
-    if (!host) return
-
-    const controller = createCinematicIntroScene(host)
-    if (!controller) {
-      setWebglReady(false)
-      onRevealSite()
-      revealedRef.current = true
-      const timer = window.setTimeout(finishIntro, 1800)
-      return () => window.clearTimeout(timer)
+      let last = performance.now()
+      const tick = (now: number) => {
+        raf = requestAnimationFrame(tick)
+        const dt = Math.min(0.1, (now - last) / 1000)
+        last = now
+        if (!pausedRef.current && !document.hidden && timeRef.current < T_END) {
+          timeRef.current = Math.min(T_END, timeRef.current + dt)
+        }
+        const t = timeRef.current
+        controller?.renderAt(t, reduce ? 0 : now / 1000)
+        drawOverlay(t)
+        if (t >= 12.6) reveal()
+        if (t >= T_END && !endedRef.current) {
+          endedRef.current = true
+          setEnded(true)
+        }
+      }
+      raf = requestAnimationFrame(tick)
     }
 
-    controllerRef.current = controller
-    const handleResize = () => {
-      const rect = host.getBoundingClientRect()
-      controller.resize(rect.width, rect.height)
-      controller.renderAt(elapsedRef.current)
-    }
-    const resizeObserver = new ResizeObserver(handleResize)
-    resizeObserver.observe(host)
-    handleResize()
+    const fontReady = document.fonts
+      ? Promise.all([document.fonts.load('800 30px "Drama Telugu"', 'తెలుగు ₹ Aa'), document.fonts.load('400 17px "Drama Telugu"', 'తెలుగు Aa')])
+      : Promise.resolve()
+    Promise.race([fontReady, new Promise((r) => window.setTimeout(r, 1500))])
+      .catch(() => undefined)
+      .then(boot)
 
     return () => {
-      resizeObserver.disconnect()
-      controller.dispose()
-      controllerRef.current = null
+      disposed = true
+      cancelAnimationFrame(raf)
+      observer?.disconnect()
+      controller?.dispose()
     }
-  }, [finishIntro, onRevealSite])
+  }, [drawOverlay, reveal])
 
-  useEffect(() => {
-    if (!webglReady) return
-    let rafId = 0
-    let lastTs = performance.now()
-    let currentIdx = getSceneIndex(elapsedRef.current)
-
-    const tick = (now: number) => {
-      if (completedRef.current) return
-      rafId = window.requestAnimationFrame(tick)
-
-      // Advance at exact wall-clock speed (ignore >250ms background tab jumps, never slow-motion clamp!)
-      const rawDt = Math.max(0, (now - lastTs) / 1000)
-      const dt = rawDt > 0.25 ? 0.016 : rawDt
-      lastTs = now
-
-      if (!paused && !document.hidden) {
-        elapsedRef.current = Math.min(INTRO_TOTAL_SECONDS, elapsedRef.current + dt)
-      }
-
-      const t = elapsedRef.current
-      controllerRef.current?.renderAt(t)
-      updateProgressBars(t)
-
-      const nextIdx = getSceneIndex(t)
-      if (nextIdx !== currentIdx) {
-        currentIdx = nextIdx
-        setSceneIdx(nextIdx)
-      }
-
-      // Mount LandingPage quietly right as Scene 5 begins so there is zero frame drop at reveal
-      if (t >= 10.8 && !revealedRef.current) {
-        revealedRef.current = true
-        onRevealSite()
-      }
-
-      if (t >= INTRO_TOTAL_SECONDS - 0.15) {
-        finishIntro()
-      }
-    }
-
-    rafId = window.requestAnimationFrame(tick)
-    return () => window.cancelAnimationFrame(rafId)
-  }, [paused, webglReady, finishIntro, onRevealSite, updateProgressBars])
-
-  const jumpToScene = (startSeconds: number) => {
-    elapsedRef.current = startSeconds
-    updateProgressBars(startSeconds)
-    setSceneIdx(getSceneIndex(startSeconds))
-    controllerRef.current?.renderAt(startSeconds)
-  }
-
-  const activeScene = SCENES[sceneIdx] ?? SCENES[0]
-  const isScene4 = sceneIdx === 3
-  const isScene5 = sceneIdx === 4
-  const showSideCopy = webglReady && (sceneIdx === 0 || sceneIdx === 1 || sceneIdx === 2)
+  const stageClass = 'di-stage' + (exiting ? ' di-exit' : '') + (noWebGL ? ' di-nogl' : '')
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="A short introduction to Drama Money"
-      style={{ opacity: exiting ? 0 : isScene5 ? 0.15 : 1 }}
-      className="fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bg-[#F7F3EA] text-[#22352B] transition-opacity duration-400 ease-out select-none"
-    >
-      {/* 3D WebGL Canvas Stage */}
-      <div ref={stageRef} className="absolute inset-0 size-full" />
-
-      {/* Soft daylight layers keep the canvas dimensional without making it feel like a dark trailer. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(255,252,245,0.88)_0%,rgba(255,252,245,0.28)_44%,transparent_68%)] max-sm:bg-[linear-gradient(180deg,rgba(255,252,245,0.16)_0%,transparent_48%,rgba(255,252,245,0.9)_76%)]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-1/3 size-72 rounded-full bg-[#F4B9A9]/20 blur-3xl" />
-
-      {/* Fallback when WebGL is unavailable */}
-      {!webglReady && (
-        <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_center,#FFFDF8_0%,#EDE4D7_78%)] p-6 text-center">
-          <div className="max-w-md space-y-5">
-            <div className="mx-auto inline-flex rounded-3xl bg-[#FBFAF6] px-6 py-4 shadow-2xl">
-              <img src={dramaLogo} alt="Drama Money" className="h-10 w-auto object-contain" />
-            </div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-[#22352B] sm:text-4xl">
-              Watch. Share. Grow.
-            </h1>
-            <p className="text-sm text-[#586B61]">
-              Useful Telugu videos for learning and creating.
-            </p>
+    <div ref={stageRef} role="dialog" aria-modal="true" aria-label="Welcome to Drama Money" className={stageClass}>
+      <div className="di-glow di-g1" aria-hidden="true" />
+      <div className="di-glow di-g2" aria-hidden="true" />
+      <div className="di-glow di-g3" aria-hidden="true" />
+      <div ref={flashRef} className="di-flash" aria-hidden="true" />
+      <div ref={ringRef} className="di-ring" aria-hidden="true" />
+      <canvas ref={canvasRef} className="di-canvas" aria-hidden="true" />
+      <div aria-hidden="true">
+        {POPS.map(([text, , , , light], i) => (
+          <div key={text} ref={(el) => { popRefs.current[i] = el }} className={'di-pop' + (light ? ' di-light' : '')}>
+            {light ? <Heart /> : <Rupee />}
+            <span>{text}</span>
           </div>
-        </div>
-      )}
+        ))}
+      </div>
+      <div ref={sweepRef} className="di-sweep" aria-hidden="true" />
 
-      {/* Quiet product header */}
-      <header className="relative z-20 flex items-center justify-between gap-3 px-4 pt-4 sm:px-8 sm:pt-6">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#24372C]/10 bg-white/80 px-3 py-1.5 shadow-[0_10px_30px_rgba(48,55,46,0.08)] backdrop-blur-xl">
-            <img src={dramaIcon} alt="" className="size-5 rounded-md object-contain" />
-            <span className="text-xs font-bold tracking-wide text-[#24372C]">DRAMA MONEY</span>
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={finishIntro}
-          className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#24372C]/12 bg-white/80 px-4 py-2 text-xs font-bold tracking-wide text-[#24372C] shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white active:scale-95"
-        >
-          <span>Skip Intro</span>
-          <svg
-            className="size-3.5 transition-transform group-hover:translate-x-0.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </svg>
-        </button>
-      </header>
-
-      {/* One reading path: message on the left, the matching 3D demonstration on the right. */}
-      <div className="pointer-events-none relative z-10 flex flex-1 items-end justify-center px-5 pb-5 sm:items-center sm:justify-start sm:px-10 lg:px-16">
-        {showSideCopy && (
-          <div
-            key={activeScene.id}
-            className="max-w-sm rounded-[1.75rem] border border-[#24372C]/10 bg-[#FFFDF8]/88 p-5 text-center shadow-[0_24px_70px_rgba(67,63,49,0.13)] backdrop-blur-xl sm:max-w-md sm:p-7 sm:text-left"
-          >
-            <div className="flex items-center justify-center gap-3 sm:justify-start">
-              <span className="grid size-9 place-items-center rounded-full bg-[#E98E76] text-sm font-black text-white shadow-[0_8px_20px_rgba(205,102,78,0.24)]">{activeScene.id}</span>
-              <p className="text-[10px] font-bold tracking-[0.2em] text-[#6B7D72]">{activeScene.eyebrow}</p>
-            </div>
-            <h2 className="mt-4 text-2xl font-extrabold leading-tight tracking-tight text-[#22352B] sm:text-4xl">
-              {activeScene.headline}
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#586B61] sm:text-base">
-              {activeScene.subline}
-            </p>
-            <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#EEF2EC] px-3 py-1.5 text-[10px] font-bold text-[#516A5B]">
-              <span className="size-1.5 rounded-full bg-[#E98E76]" />
-              {activeScene.note}
-            </p>
-          </div>
-        )}
-
-        {webglReady && isScene4 && (
-          <div key={activeScene.id} className="w-full max-w-md pb-1 text-center sm:text-left lg:max-w-lg">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#24372C]/10 bg-white/75 px-3.5 py-1.5 text-[10px] font-black tracking-[0.18em] text-[#587064] shadow-sm backdrop-blur-xl">
-              <span className="size-1.5 rounded-full bg-[linear-gradient(135deg,#F59A70,#D86F8B,#7D67C7)]" />
-              {activeScene.eyebrow}
-            </span>
-            <h1 className="mt-5 text-[2.65rem] font-black leading-[0.98] tracking-[-0.045em] text-[#1E3328] sm:text-6xl lg:text-7xl">
-              Turn every scroll into <span className="bg-[linear-gradient(110deg,#D66A50,#B65078,#6D5DB4)] bg-clip-text text-transparent">progress.</span>
-            </h1>
-            <p className="mx-auto mt-5 max-w-md text-sm font-medium leading-relaxed text-[#596C62] sm:mx-0 sm:text-base">
-              {activeScene.subline}
-            </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2 sm:justify-start">
-              {['Career reels', 'Telugu creators', 'Useful skills'].map((item) => (
-                <span key={item} className="rounded-full border border-[#24372C]/10 bg-white/70 px-3 py-1.5 text-[10px] font-bold text-[#3D584A] backdrop-blur-xl">{item}</span>
-              ))}
-            </div>
-            <div className="pointer-events-auto mt-7 flex flex-wrap justify-center gap-3 sm:justify-start">
-              <button type="button" onClick={finishIntro} className="group inline-flex items-center gap-2 rounded-full bg-[#203B2C] px-6 py-3 text-sm font-extrabold text-white shadow-[0_16px_35px_rgba(32,59,44,0.24)] transition hover:-translate-y-0.5 hover:bg-[#2C503C]">
-                Explore Drama Money
-                <svg className="size-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-              </button>
-              <button type="button" onClick={() => jumpToScene(0)} className="rounded-full border border-[#24372C]/12 bg-white/75 px-5 py-3 text-sm font-bold text-[#294638] backdrop-blur-xl transition hover:bg-white">Replay</button>
-            </div>
-          </div>
-        )}
+      <div className="di-copy" aria-hidden="true">
+        <section ref={(el) => { panelRefs.current[0] = el }} className="di-pn">
+          <p className="di-k">Watch · చూడు</p>
+          <h2 className="di-h">1 నిమిషం వీడియోల్లో ఉద్యోగాలు, ఎగ్జామ్స్, స్కిల్స్.</h2>
+          <p className="di-s">Short Telugu videos from real people. Free for everyone aged 18 to 24.</p>
+          <div className="di-chips">{TOPICS.map((t) => <span key={t}>{t}</span>)}</div>
+        </section>
+        <section ref={(el) => { panelRefs.current[1] = el }} className="di-pn">
+          <p className="di-k">Share · షేర్ చెయ్</p>
+          <h2 className="di-h">నీకు తెలిసింది అందరికీ నేర్పించు.</h2>
+          <p className="di-s">Record a tip, add a category, submit. AI checks it for safety, and a real person from our team makes the final call.</p>
+        </section>
+        <section ref={(el) => { panelRefs.current[2] = el }} className="di-pn">
+          <p className="di-k">Earn · సంపాదించు</p>
+          <h2 className="di-h">ప్రతి approved వీడియోకి ₹20 నుంచి ₹50.</h2>
+          <p className="di-s">Extra bonus when 100 real viewers watch. Money goes straight to your UPI.</p>
+        </section>
+        <section ref={(el) => { panelRefs.current[3] = el }} className="di-pn">
+          <p className="di-big">చూడు.<br />నేర్చుకో.<br /><b>ఎదుగు.</b></p>
+          <div className="di-chips">{PROMISES.map((t) => <span key={t}><Tick />{t}</span>)}</div>
+        </section>
       </div>
 
-      {/* Clear, clickable chapter progress */}
-      <footer className="relative z-20 mx-auto flex w-full max-w-3xl flex-col items-center gap-3 px-4 pb-5 sm:pb-7">
-        <div className="flex w-full items-center gap-2 rounded-2xl border border-[#24372C]/10 bg-[#FFFDF8]/88 p-2 shadow-[0_16px_50px_rgba(67,63,49,0.11)] backdrop-blur-xl">
-          <button
-            type="button"
-            onClick={() => setPaused((p) => !p)}
-            aria-label={paused ? 'Play intro' : 'Pause intro'}
-            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-xl bg-[#E9E1D4] text-[#24372C] transition hover:bg-[#DED3C3]"
-          >
-            {paused ? (
-              <svg className="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <polygon points="6 4 20 12 6 20 6 4" />
-              </svg>
-            ) : (
-              <svg className="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <rect x="6" y="4" width="4" height="16" rx="1" />
-                <rect x="14" y="4" width="4" height="16" rx="1" />
-              </svg>
-            )}
+      <main ref={brandRef} className="di-brand">
+        <img className="di-icon" src={dramaIconHiRes} alt="" />
+        <h1 className="di-mark" style={{ '--di-wordmark': `url(${wordmarkLight})` } as CSSProperties}>
+          <img src={wordmarkLight} alt="drama.money" />
+        </h1>
+        <p className="di-tag1">ఉద్యోగాలు, స్కిల్స్, మన తెలుగులో.</p>
+        <p className="di-tag2">Learn free. Share what you know. Get paid for approved videos.</p>
+        <div className="di-cta">
+          <button type="button" className="di-btn di-go" onClick={() => finish('/register')}>
+            మొదలుపెడదాం · Get started
+            <Arrow />
           </button>
+          <button type="button" className="di-btn di-ghost" onClick={() => finish('/login')}>
+            Log in
+          </button>
+        </div>
+      </main>
 
-          <div className="grid flex-1 grid-cols-4 gap-1.5">
-            {SCENES.slice(0, 4).map((scene, idx) => {
-              const isActive = sceneIdx === idx
-              return (
-                <button
-                  key={scene.id}
-                  type="button"
-                  onClick={() => jumpToScene(scene.start + 0.05)}
-                  className="group flex cursor-pointer flex-col gap-1 text-left"
-                >
-                  <span className="h-1 w-full overflow-hidden rounded-full bg-[#24372C]/10">
-                    <span
-                      ref={(node) => {
-                        barRefs.current[idx] = node
-                      }}
-                      style={{ transform: 'scaleX(0)' }}
-                      className={`block h-full origin-left will-change-transform rounded-full ${
-                        isActive ? 'bg-[#E98E76]' : 'bg-[#789181]'
-                      }`}
-                    />
-                  </span>
-                  <span
-                    className={`truncate text-[10px] font-semibold transition-colors ${
-                      isActive ? 'text-[#24372C]' : 'text-[#24372C]/45 group-hover:text-[#24372C]/75'
-                    }`}
-                  >
-                    {scene.id}. {scene.label}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-
-          {!isScene4 && (
-            <button
-              type="button"
-              onClick={finishIntro}
-              className="hidden shrink-0 cursor-pointer rounded-xl bg-[#24372C] px-3 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-[#355343] sm:inline-flex"
-            >
-              Enter Site
+      <div className="di-top">
+        <div className="di-segs" aria-hidden="true">
+          {INTRO_CHAPTERS.map(([a, b], i) => (
+            <i key={a} style={{ flex: b - a }}>
+              <b ref={(el) => { barRefs.current[i] = el }} />
+            </i>
+          ))}
+        </div>
+        <div className="di-ctl">
+          {!ended && (
+            <button type="button" className="di-chip" onClick={togglePause} aria-label={paused ? 'Play intro' : 'Pause intro'}>
+              {paused ? (
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
+              )}
             </button>
           )}
+          {!noWebGL && (
+            <button type="button" className="di-chip" onClick={replay} aria-label="Replay intro">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
+            </button>
+          )}
+          <button type="button" className="di-chip" onClick={skip}>
+            {ended ? 'Explore site' : 'Skip'}
+            <Arrow />
+          </button>
         </div>
-      </footer>
+      </div>
+      <div className="di-vig" aria-hidden="true" />
     </div>
   )
 }
